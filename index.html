@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f2eb">
+    <meta name="robots" content="noindex">
+    <meta name="description" content="결혼식에 초대합니다. 예식 정보와 사진을 한곳에서 확인하실 수 있습니다.">
+    <title>모바일 청첩장</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./invitation.js"></script>
+  </head>
+  <body>
+    <main>
+      <section class="hero shell" aria-labelledby="couple-names">
+        <span class="preview-label" data-preview>시안</span>
+        <p class="hero-date" data-date></p>
+        <div class="hero-media">
+          <img id="cover-photo" alt="" width="1024" height="1536" fetchpriority="high">
+        </div>
+        <h1 id="couple-names" class="couple-names">
+          <span data-groom></span><span class="name-dot"> · </span><span data-bride></span>
+        </h1>
+        <p class="hero-time" data-time></p>
+        <p class="hero-venue" data-venue></p>
+      </section>
+
+      <section id="invitation" class="invitation shell" aria-labelledby="invitation-title">
+        <h2 id="invitation-title" class="section-title">초대합니다</h2>
+        <p class="invitation-message" data-message></p>
+      </section>
+
+      <section class="calendar-section shell" aria-labelledby="calendar-title">
+        <h2 id="calendar-title" class="section-title">예식 일정</h2>
+        <table class="calendar">
+          <caption data-calendar-month></caption>
+          <thead>
+            <tr>
+              <th scope="col" abbr="일요일">일</th>
+              <th scope="col" abbr="월요일">월</th>
+              <th scope="col" abbr="화요일">화</th>
+              <th scope="col" abbr="수요일">수</th>
+              <th scope="col" abbr="목요일">목</th>
+              <th scope="col" abbr="금요일">금</th>
+              <th scope="col" abbr="토요일">토</th>
+            </tr>
+          </thead>
+          <tbody id="calendar-days"></tbody>
+        </table>
+        <p class="calendar-time" data-time></p>
+      </section>
+
+      <section id="gallery" class="gallery shell" aria-labelledby="gallery-title">
+        <h2 id="gallery-title" class="section-title">갤러리</h2>
+        <button id="gallery-feature" class="gallery-photo gallery-feature" type="button" aria-haspopup="dialog">
+          <img id="gallery-photo" alt="" width="480" height="480" loading="lazy" decoding="async">
+        </button>
+        <div class="gallery-controls">
+          <button id="gallery-previous" class="gallery-arrow" type="button" aria-label="갤러리 이전 사진"><span class="chevron chevron-left" aria-hidden="true"></span></button>
+          <p id="gallery-count" class="photo-count" aria-live="polite"></p>
+          <button id="gallery-next" class="gallery-arrow" type="button" aria-label="갤러리 다음 사진"><span class="chevron" aria-hidden="true"></span></button>
+        </div>
+        <div id="gallery-grid" class="gallery-grid" hidden></div>
+        <button id="gallery-toggle" class="button gallery-toggle" type="button" aria-controls="gallery-grid" aria-expanded="false" hidden></button>
+      </section>
+
+      <section id="location" class="location shell" aria-labelledby="location-title">
+        <h2 id="location-title" class="section-title">오시는 길</h2>
+        <p class="venue-name" data-venue></p>
+        <p class="venue-address" data-address></p>
+        <div class="venue-actions">
+          <a id="map-link" class="button button-primary" target="_blank" rel="noopener noreferrer">네이버 지도<span class="visually-hidden"> 새 창</span></a>
+          <button id="copy-address" class="button" type="button">주소 복사</button>
+        </div>
+      </section>
+
+      <section class="day-note shell" data-day-note aria-labelledby="day-note-title">
+        <h2 id="day-note-title" class="section-title">예식 당일 안내</h2>
+        <p data-day-message></p>
+      </section>
+    </main>
+
+    <footer class="site-footer shell">
+      <button id="share-invitation" class="share-button" type="button">청첩장 공유하기</button>
+      <p class="preview-note" data-preview>예시 정보와 샘플 사진을 담은 시안입니다.</p>
+    </footer>
+
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+    <dialog id="photo-viewer" class="photo-viewer" aria-labelledby="viewer-title">
+      <h2 id="viewer-title" class="visually-hidden">갤러리 사진 크게 보기</h2>
+      <div class="viewer-top">
+        <p id="viewer-count" class="viewer-count" aria-live="polite"></p>
+        <button id="close-viewer" class="viewer-button close-viewer" type="button" aria-label="사진 닫기" autofocus><span aria-hidden="true">×</span></button>
+      </div>
+      <div id="photo-stage" class="photo-stage">
+        <img id="viewer-photo" alt="">
+      </div>
+      <div class="viewer-controls">
+        <button id="previous-photo" class="viewer-button" type="button" aria-label="이전 사진"><span class="chevron chevron-left" aria-hidden="true"></span></button>
+        <button id="next-photo" class="viewer-button" type="button" aria-label="다음 사진"><span class="chevron" aria-hidden="true"></span></button>
+      </div>
+    </dialog>
+  </body>
+</html>
