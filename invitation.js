@@ -36,9 +36,47 @@ document.querySelectorAll('[data-preview]').forEach((element) => {
   element.hidden = !wedding.preview;
 });
 
+if (wedding.preview) {
+  const paletteOptions = [...document.querySelectorAll('input[name="palette"]')];
+  const themeColor = select('meta[name="theme-color"]');
+  const requestedPalette = new URLSearchParams(window.location.search).get('palette');
+  const initialOption = paletteOptions.find((option) => option.value === requestedPalette) ?? paletteOptions[0];
+
+  function applyPalette(palette) {
+    document.documentElement.dataset.palette = palette;
+    themeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+  }
+
+  initialOption.checked = true;
+  applyPalette(initialOption.value);
+  paletteOptions.forEach((option) => {
+    option.addEventListener('change', () => {
+      applyPalette(option.value);
+      const url = new URL(window.location.href);
+      url.searchParams.set('palette', option.value);
+      history.replaceState(history.state, '', url);
+    });
+  });
+}
+
+function renderPhoto(image, photo) {
+  const source = photo?.src;
+  image.hidden = !source;
+  image.parentElement.classList.toggle('photo-skeleton', !source);
+  if (source) {
+    image.src = source;
+  } else {
+    image.removeAttribute('src');
+  }
+}
+
 const cover = select('#cover-photo');
-cover.src = wedding.cover.src;
-cover.alt = wedding.cover.alt;
+renderPhoto(cover, wedding.cover);
+cover.alt = wedding.cover?.alt ?? '';
+if (cover.hidden) {
+  cover.parentElement.setAttribute('role', 'img');
+  cover.parentElement.setAttribute('aria-label', '표지 사진 자리');
+}
 select('#map-link').href = `https://map.naver.com/p/search/${encodeURIComponent(wedding.address)}`;
 
 const calendar = select('#calendar-days');
@@ -111,17 +149,20 @@ const viewer = select('#photo-viewer');
 const viewerPhoto = select('#viewer-photo');
 const viewerCount = select('#viewer-count');
 const stage = select('#photo-stage');
+const photos = wedding.preview && wedding.photos.length === 0
+  ? Array.from({ length: 20 }, (_, index) => ({ alt: `갤러리 사진 ${index + 1}번 자리` }))
+  : wedding.photos;
 let currentPhoto = 0;
 
 function showPhoto(index) {
-  currentPhoto = (index + wedding.photos.length) % wedding.photos.length;
-  const photo = wedding.photos[currentPhoto];
-  const count = `${currentPhoto + 1} / ${wedding.photos.length}`;
-  galleryPhoto.src = photo.src;
+  currentPhoto = (index + photos.length) % photos.length;
+  const photo = photos[currentPhoto];
+  const count = `${currentPhoto + 1} / ${photos.length}`;
+  renderPhoto(galleryPhoto, photo);
   galleryFeature.setAttribute('aria-label', `${photo.alt} 크게 보기`);
   galleryCount.textContent = count;
   if (viewer.open) {
-    viewerPhoto.src = photo.src;
+    renderPhoto(viewerPhoto, photo);
     viewerPhoto.alt = photo.alt;
     viewerCount.textContent = count;
   }
@@ -132,7 +173,7 @@ function openViewer(index) {
   showPhoto(index);
 }
 
-const thumbnails = wedding.photos.map((photo, index) => {
+const thumbnails = photos.map((photo, index) => {
   const button = document.createElement('button');
   button.className = 'gallery-photo';
   button.type = 'button';
@@ -144,8 +185,8 @@ const thumbnails = wedding.photos.map((photo, index) => {
   image.height = 480;
   image.loading = 'lazy';
   image.decoding = 'async';
-  image.src = photo.src;
   button.append(image);
+  renderPhoto(image, photo);
   button.addEventListener('click', () => openViewer(index));
   return button;
 });

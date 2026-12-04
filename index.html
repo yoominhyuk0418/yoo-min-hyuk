@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f2eb">
+    <meta name="theme-color" content="#f5f6f2">
     <meta name="robots" content="noindex">
     <meta name="description" content="결혼식에 초대합니다. 예식 정보와 사진을 한곳에서 확인하실 수 있습니다.">
     <title>모바일 청첩장</title>
@@ -11,12 +11,25 @@
     <script type="module" src="./invitation.js"></script>
   </head>
   <body>
+    <div class="palette-bar" data-preview>
+      <fieldset class="palette-picker shell">
+        <legend class="visually-hidden">색상 시안</legend>
+        <label class="palette-option">
+          <input class="visually-hidden" type="radio" name="palette" value="eucalyptus" checked>
+          <span class="palette-label"><span class="swatch swatch-eucalyptus" aria-hidden="true"></span>유칼립투스</span>
+        </label>
+        <label class="palette-option">
+          <input class="visually-hidden" type="radio" name="palette" value="ocean">
+          <span class="palette-label"><span class="swatch swatch-ocean" aria-hidden="true"></span>오션 블루</span>
+        </label>
+      </fieldset>
+    </div>
     <main>
       <section class="hero shell" aria-labelledby="couple-names">
         <span class="preview-label" data-preview>시안</span>
         <p class="hero-date" data-date></p>
         <div class="hero-media">
-          <img id="cover-photo" alt="" width="1024" height="1536" fetchpriority="high">
+          <img id="cover-photo" alt="" width="1024" height="1536" fetchpriority="high" hidden>
         </div>
         <h1 id="couple-names" class="couple-names">
           <span data-groom></span><span class="name-dot"> · </span><span data-bride></span>
@@ -53,7 +66,7 @@
       <section id="gallery" class="gallery shell" aria-labelledby="gallery-title">
         <h2 id="gallery-title" class="section-title">갤러리</h2>
         <button id="gallery-feature" class="gallery-photo gallery-feature" type="button" aria-haspopup="dialog">
-          <img id="gallery-photo" alt="" width="480" height="480" loading="lazy" decoding="async">
+          <img id="gallery-photo" alt="" width="480" height="480" loading="lazy" decoding="async" hidden>
         </button>
         <div class="gallery-controls">
           <button id="gallery-previous" class="gallery-arrow" type="button" aria-label="갤러리 이전 사진"><span class="chevron chevron-left" aria-hidden="true"></span></button>
@@ -82,7 +95,7 @@
 
     <footer class="site-footer shell">
       <button id="share-invitation" class="share-button" type="button">청첩장 공유하기</button>
-      <p class="preview-note" data-preview>예시 정보와 샘플 사진을 담은 시안입니다.</p>
+      <p class="preview-note" data-preview>예시 예식 정보를 담은 색상 시안입니다.</p>
     </footer>
 
     <p id="notice" class="notice" role="status" aria-live="polite"></p>
@@ -94,7 +107,7 @@
         <button id="close-viewer" class="viewer-button close-viewer" type="button" aria-label="사진 닫기" autofocus><span aria-hidden="true">×</span></button>
       </div>
       <div id="photo-stage" class="photo-stage">
-        <img id="viewer-photo" alt="">
+        <img id="viewer-photo" alt="" hidden>
       </div>
       <div class="viewer-controls">
         <button id="previous-photo" class="viewer-button" type="button" aria-label="이전 사진"><span class="chevron chevron-left" aria-hidden="true"></span></button>
