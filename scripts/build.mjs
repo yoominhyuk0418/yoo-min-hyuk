@@ -1,7 +1,10 @@
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
 
-const root = new URL('../', import.meta.url);
-const output = new URL('dist/', root);
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = resolve(root, process.argv[2] ?? 'dist');
 const rawAccounts = process.env.WEDDING_GIFT_ACCOUNTS;
 let accounts = { groom: [], bride: [] };
 
@@ -21,8 +24,5 @@ if (rawAccounts) {
   }
 }
 
-mkdirSync(output, { recursive: true });
-for (const path of ['index.html', 'styles.css', 'invitation.js', 'wedding.js', 'assets']) {
-  cpSync(new URL(path, root), new URL(path, output), { recursive: true });
-}
-writeFileSync(new URL('gift-accounts.json', output), JSON.stringify(accounts));
+await build({ root, build: { outDir: output } });
+writeFileSync(join(output, 'gift-accounts.json'), JSON.stringify(accounts));
