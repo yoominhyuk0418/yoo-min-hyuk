@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -27,13 +27,7 @@ const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encodin
 const status = execFileSync('git', ['status', '--short'], { cwd: root, encoding: 'utf8' }).trimEnd();
 log(`증거: ${evidence}\n작업 기준: ${revision}\n${status || '작업 트리가 깨끗합니다.'}`);
 
-const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], {
-  cwd: root,
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-server.stderr.on('data', (chunk) => appendFileSync(join(evidence, 'server.txt'), chunk));
-
-async function waitForServer() {
+async function waitForServer(server) {
   return new Promise((accept, reject) => {
     const timeout = setTimeout(() => reject(new Error('로컬 서버가 시작되지 않았습니다.')), 5000);
     server.once('error', reject);
@@ -213,14 +207,29 @@ async function closing(page) {
   log('통과: 양가 계좌 안내와 복사, 마무리 글, 청첩장 링크 복사');
 }
 
+const output = mkdtempSync(join(tmpdir(), 'verify-invitation-build-'));
+let server;
 let browser;
 try {
-  const origin = await waitForServer();
+  const buildLog = execFileSync(process.execPath, ['scripts/build.mjs', output], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, WEDDING_GIFT_ACCOUNTS: JSON.stringify(localAccounts) },
+  });
+  writeFileSync(join(evidence, 'build.txt'), buildLog);
+  server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], {
+    cwd: output,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stderr.on('data', (chunk) => appendFileSync(join(evidence, 'server.txt'), chunk));
+  const origin = await waitForServer(server);
   const homepage = await fetch(origin);
-  assert(homepage.ok && (await homepage.text()).includes('./invitation.js'));
-  const app = await fetch(`${origin}/wedding.js`);
-  assert(app.ok && (await app.text()).includes('export const wedding'));
-  log(`준비: ${origin}의 청첩장 문서와 설정을 확인했습니다.`);
+  assert(homepage.ok);
+  const modulePath = (await homepage.text()).match(/<script type="module"[^>]* src="([^"]+)"/)?.[1];
+  assert(modulePath, '청첩장 HTML에서 빌드한 React 모듈을 찾을 수 없습니다.');
+  const app = await fetch(new URL(modulePath, origin));
+  assert(app.ok && app.headers.get('content-type')?.includes('javascript'));
+  log(`준비: ${origin}의 React 빌드와 청첩장 문서를 확인했습니다.`);
 
   if (mode !== 'doctor') {
     assert(process.env.INVITATION_VERIFY_DEPS, 'SKILL.md의 Launch 단계에서 INVITATION_VERIFY_DEPS를 설정하세요.');
@@ -263,11 +272,12 @@ try {
   try {
     await browser?.close();
   } finally {
-    if (server.pid && server.exitCode === null && server.signalCode === null) {
+    if (server?.pid && server.exitCode === null && server.signalCode === null) {
       const closed = once(server, 'close');
       server.kill();
       await closed;
     }
+    rmSync(output, { recursive: true, force: true });
     log('브라우저와 검증용 서버를 종료했습니다.');
   }
 }
