@@ -110,42 +110,45 @@ button { cursor: pointer; }
 .swatch-eucalyptus { background: linear-gradient(135deg, #728979 50%, #c5d0cc 50%); }
 .swatch-ocean { background: linear-gradient(135deg, #9bb7c3 50%, #b2a390 50%); }
 
-.preview-label {
-  position: absolute;
-  inset-block-start: 1rem;
-  inset-inline-end: 0;
-  color: var(--muted);
-  font-size: .8125rem;
-  line-height: 1.2;
-}
-
 .hero {
-  position: relative;
-  padding-block: 2.75rem 3rem;
+  padding-block: 1.75rem 3.5rem;
 }
 
-.hero-date {
-  margin-block-end: 1.2rem;
+.cover-announcement {
+  margin-block-start: 1.25rem;
   color: var(--accent);
-  font-size: 1.125rem;
-  font-weight: 620;
-  letter-spacing: .16em;
-  font-variant-numeric: tabular-nums;
+  font-size: .875rem;
+  letter-spacing: .12em;
 }
 
 .couple-names {
-  margin-block: 1.5rem .65rem;
-  font-size: clamp(2.15rem, 9vw, 3rem);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -.055em;
+  margin-block: .4rem .25rem;
+  font-size: clamp(2rem, 8vw, 2.625rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -.035em;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-.name-dot { color: var(--accent); font-weight: 450; }
-.hero-time, .hero-venue { line-height: 1.65; }
-.hero-venue { color: var(--muted); }
+.name-dot { color: var(--outline); font-weight: 400; }
+
+.hero-details {
+  margin-block-start: 1.375rem;
+  color: var(--muted);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.hero-date {
+  margin-block-end: .4rem;
+  color: var(--ink);
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-hall { display: block; }
 
 .hero-media {
   aspect-ratio: 4 / 5;
@@ -158,45 +161,66 @@ button { cursor: pointer; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 64%;
+  object-position: center;
 }
 
 section[id] { scroll-margin-block-start: 1.5rem; }
 body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5rem; }
 
 .hero ~ section {
-  padding-block: 3.25rem;
+  padding-block: 3.5rem;
   border-top: 1px solid var(--line);
 }
 
 .section-title {
-  font-size: 1.65rem;
+  font-size: 1.625rem;
   line-height: 1.2;
-  font-weight: 640;
-  letter-spacing: -.045em;
+  font-weight: 530;
+  letter-spacing: -.035em;
 }
 
 .invitation-message {
-  margin-block-start: 1.25rem;
-  font-size: 1.0625rem;
-  line-height: 1.85;
+  display: grid;
+  gap: 1.35rem;
+  margin: 1.85rem auto 0;
+  max-width: 23rem;
+  line-height: 1.95;
   color: var(--muted);
+}
+
+.invitation-families {
+  display: grid;
+  gap: .5rem;
+  margin-block-start: 2rem;
+}
+
+.family-relation {
+  margin-inline: .3rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.invitation-families strong { font-weight: 650; }
+
+.invitation-message, .invitation-families, .travel-detail p, .closing-message {
   white-space: pre-line;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
+.calendar-time { margin-block-start: 1.125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 .calendar {
   width: 100%;
   max-width: 19.5rem;
   margin: 1.35rem auto 0;
+  border-block: 1px solid var(--line);
   border-collapse: collapse;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
 
-.calendar caption { margin-block-end: .65rem; font-size: 1rem; font-weight: 640; }
-.calendar th { padding-block: .45rem; border-bottom: 1px solid var(--line); background: var(--tint); color: var(--muted); font-size: .875rem; font-weight: 550; }
+.calendar th { padding-block: .55rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .875rem; font-weight: 550; }
 .calendar td { height: 2.4rem; padding: 0; font-size: .9375rem; }
 .calendar :is(th, td):first-child { color: var(--accent); }
 
@@ -210,8 +234,6 @@ body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5r
   color: var(--paper);
   font-weight: 620;
 }
-
-.calendar-time { margin-block-start: .85rem; color: var(--muted); }
 
 .gallery .gallery-feature { margin-block-start: 1.4rem; touch-action: pan-y pinch-zoom; }
 
@@ -263,14 +285,14 @@ body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5r
   transition: transform 220ms ease-out;
 }
 
-.photo-skeleton {
+.photo-skeleton:where(.gallery-photo, .photo-stage) {
   position: relative;
   display: grid;
   place-items: center;
   background: linear-gradient(140deg, var(--tint), var(--placeholder));
 }
 
-.photo-skeleton::before {
+.photo-skeleton:where(.gallery-photo, .photo-stage)::before {
   content: '';
   width: 2.375rem;
   height: 1.75rem;
@@ -279,7 +301,7 @@ body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5r
   background: radial-gradient(circle at 73% 30%, var(--placeholder-ink) 1.5px, transparent 2px);
 }
 
-.photo-skeleton::after {
+.photo-skeleton:where(.gallery-photo, .photo-stage)::after {
   content: '';
   position: absolute;
   inset-block-start: 50%;
@@ -315,25 +337,97 @@ body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5r
 .button-primary:hover { background: var(--ink); }
 .gallery-toggle { display: flex; margin: .65rem auto 0; }
 
-.venue-name { margin-block-start: 1.15rem; font-size: 1.1875rem; font-weight: 650; letter-spacing: -.035em; }
-.venue-address { margin-block-start: .35rem; color: var(--muted); }
-.venue-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-block-start: 1.25rem; }
-
-.day-note p { margin-block-start: .85rem; color: var(--muted); white-space: pre-line; }
-
-.site-footer { padding-block: 1.65rem 2.25rem; border-top: 1px solid var(--line); }
-
-.share-button {
-  min-height: 2.75rem;
-  padding-inline: .75rem;
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: .25em;
-  font-weight: 620;
+.venue-name { margin-block-start: 1.15rem; font-size: 1.1875rem; font-weight: 630; letter-spacing: -.035em; }
+.venue-hall { margin-block-start: .15rem; }
+.venue-address {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: .55rem;
+  margin-block: .25rem .625rem;
+  color: var(--muted);
+  font-size: .9375rem;
 }
 
-.preview-note { margin-block-start: .3rem; color: var(--muted); font-size: .875rem; }
+.address-copy {
+  min-height: 2.75rem;
+  padding-inline: .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: .8125rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.venue-map {
+  display: block;
+  width: 100%;
+  height: clamp(12rem, 58vw, 16rem);
+  border: 1px solid var(--line);
+  background: var(--tint);
+}
+
+.venue-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .375rem;
+  margin-block-start: .5rem;
+}
+
+.venue-actions .button {
+  padding-inline: .2rem;
+  font-size: clamp(.75rem, 3.7vw, .9375rem);
+}
+
+.navigation-note {
+  margin-block-start: .5rem;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.travel-details { margin-block-start: 1.5rem; text-align: left; }
+.travel-detail {
+  padding-block: .875rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .9375rem;
+}
+.travel-detail:last-child { padding-block-end: 0; border-bottom: 0; }
+.travel-detail h3 { margin-block-end: .25rem; color: var(--ink); font-size: .9375rem; font-weight: 630; }
+
+.site-footer { border-top: 1px solid var(--line); }
+.closing { padding-block: 3.5rem; }
+.gifts > p { margin-block-start: 1rem; color: var(--muted); word-break: keep-all; }
+.gift-accounts {
+  display: grid;
+  gap: .5rem;
+  margin-block-start: 1.25rem;
+  text-align: left;
+}
+.gift-accounts details { border: 1px solid var(--line); }
+.gift-accounts summary {
+  padding: .6875rem .875rem;
+  background: var(--tint);
+  font-weight: 580;
+  cursor: pointer;
+}
+.gift-accounts details > :not(summary) { margin: .75rem .875rem; }
+.gift-account-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .625rem;
+}
+.gift-account-entry + .gift-account-entry { padding-block-start: .75rem; border-top: 1px solid var(--line); }
+.gift-account-entry strong { display: block; font-weight: 620; }
+.gift-account-entry span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.gift-account-entry .button { padding-inline: .75rem; }
+
+.closing-message { color: var(--muted); line-height: 1.8; }
+.closing-signature { margin-block: 1.25rem 1.5rem; font-weight: 580; }
+.share-button { min-width: 10.75rem; }
 
 .notice:not(:empty) {
   position: fixed;
