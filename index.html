@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f6f2">
     <meta name="robots" content="noindex">
-    <meta name="description" content="결혼식에 초대합니다. 예식 정보와 사진을 한곳에서 확인하실 수 있습니다.">
+    <meta name="description" content="저희 두 사람의 결혼식에 소중한 분들을 초대합니다.">
     <title>모바일 청첩장</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./invitation.js"></script>
@@ -26,27 +26,61 @@
     </div>
     <main>
       <section class="hero shell" aria-labelledby="couple-names">
-        <span class="preview-label" data-preview>시안</span>
-        <p class="hero-date" data-date></p>
         <div class="hero-media">
-          <img id="cover-photo" alt="" width="1024" height="1536" fetchpriority="high" hidden>
+          <img id="cover-photo" alt="" width="1100" height="1375" fetchpriority="high" hidden>
         </div>
+        <p class="cover-announcement">저희 결혼합니다</p>
         <h1 id="couple-names" class="couple-names">
           <span data-groom></span><span class="name-dot"> · </span><span data-bride></span>
         </h1>
-        <p class="hero-time" data-time></p>
-        <p class="hero-venue" data-venue></p>
+        <div class="hero-details">
+          <p class="hero-date" data-date-time></p>
+          <p><span data-venue></span><span class="hero-hall" data-hall></span></p>
+        </div>
       </section>
 
       <section id="invitation" class="invitation shell" aria-labelledby="invitation-title">
         <h2 id="invitation-title" class="section-title">초대합니다</h2>
-        <p class="invitation-message" data-message></p>
+        <div class="invitation-message" data-message></div>
+        <div class="invitation-families" data-families hidden></div>
       </section>
 
-      <section class="calendar-section shell" aria-labelledby="calendar-title">
+      <section id="location" class="location shell" aria-labelledby="location-title">
+        <h2 id="location-title" class="section-title">오시는 길</h2>
+        <p class="venue-name" data-venue></p>
+        <p class="venue-hall" data-hall></p>
+        <div class="venue-address">
+          <span data-address></span>
+          <button id="copy-address" class="address-copy" type="button">주소 복사</button>
+        </div>
+        <iframe id="venue-map" class="venue-map" title="예식장 위치 지도" loading="lazy"></iframe>
+        <div class="venue-actions" role="group" aria-label="지도 앱으로 길 찾기">
+          <a id="tmap-link" class="button">티맵</a>
+          <a id="kakao-navi-link" class="button" target="_blank" rel="noopener noreferrer">카카오내비</a>
+          <a id="map-link" class="button" target="_blank" rel="noopener noreferrer">네이버지도</a>
+        </div>
+        <p class="navigation-note" id="kakao-navigation-note" hidden>카카오내비 연결 전에는 카카오맵 길찾기로 열립니다.</p>
+        <div class="travel-details">
+          <div class="travel-detail">
+            <h3>대중교통</h3>
+            <p data-transit></p>
+          </div>
+          <div class="travel-detail">
+            <h3>주차 안내</h3>
+            <p data-parking></p>
+          </div>
+          <div class="travel-detail" data-day-note>
+            <h3>예식 당일 안내</h3>
+            <p data-day-message></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="schedule" class="calendar-section shell" aria-labelledby="calendar-title">
         <h2 id="calendar-title" class="section-title">예식 일정</h2>
+        <p class="calendar-time" data-date-time></p>
         <table class="calendar">
-          <caption data-calendar-month></caption>
+          <caption><span class="visually-hidden" data-calendar-month></span></caption>
           <thead>
             <tr>
               <th scope="col" abbr="일요일">일</th>
@@ -60,7 +94,12 @@
           </thead>
           <tbody id="calendar-days"></tbody>
         </table>
-        <p class="calendar-time" data-time></p>
+      </section>
+
+      <section class="gifts shell" data-gifts aria-labelledby="gift-title" hidden>
+        <h2 id="gift-title" class="section-title">마음 전하실 곳</h2>
+        <p data-gift-message></p>
+        <div class="gift-accounts" data-gift-accounts></div>
       </section>
 
       <section id="gallery" class="gallery shell" aria-labelledby="gallery-title">
@@ -76,26 +115,14 @@
         <div id="gallery-grid" class="gallery-grid" hidden></div>
         <button id="gallery-toggle" class="button gallery-toggle" type="button" aria-controls="gallery-grid" aria-expanded="false" hidden></button>
       </section>
-
-      <section id="location" class="location shell" aria-labelledby="location-title">
-        <h2 id="location-title" class="section-title">오시는 길</h2>
-        <p class="venue-name" data-venue></p>
-        <p class="venue-address" data-address></p>
-        <div class="venue-actions">
-          <a id="map-link" class="button button-primary" target="_blank" rel="noopener noreferrer">네이버 지도<span class="visually-hidden"> 새 창</span></a>
-          <button id="copy-address" class="button" type="button">주소 복사</button>
-        </div>
-      </section>
-
-      <section class="day-note shell" data-day-note aria-labelledby="day-note-title">
-        <h2 id="day-note-title" class="section-title">예식 당일 안내</h2>
-        <p data-day-message></p>
-      </section>
     </main>
 
     <footer class="site-footer shell">
-      <button id="share-invitation" class="share-button" type="button">청첩장 공유하기</button>
-      <p class="preview-note" data-preview>예시 예식 정보를 담은 색상 시안입니다.</p>
+      <div class="closing">
+        <p class="closing-message" data-closing></p>
+        <p class="closing-signature"><span data-groom></span> · <span data-bride></span> 드림</p>
+        <button id="share-invitation" class="button button-primary share-button" type="button">청첩장 공유하기</button>
+      </div>
     </footer>
 
     <p id="notice" class="notice" role="status" aria-live="polite"></p>

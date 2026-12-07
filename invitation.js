@@ -20,21 +20,61 @@ const time = new Intl.DateTimeFormat('ko-KR', {
 const getTimePart = (name) => time.find(({ type }) => type === name).value;
 const minute = getTimePart('minute');
 const displayTime = `${weekday} ${getTimePart('dayPeriod')} ${getTimePart('hour')}시${minute === '00' ? '' : ` ${Number(minute)}분`}`;
+const displayDate = `${year}년 ${Number(month)}월 ${Number(day)}일 ${displayTime}`;
+const familySides = [['groom', '신랑'], ['bride', '신부']];
 
 document.title = `${wedding.groom} · ${wedding.bride}의 청첩장`;
 fill('groom', wedding.groom);
 fill('bride', wedding.bride);
-fill('date', `${year}. ${month}. ${day}`);
-fill('time', displayTime);
+fill('date-time', displayDate);
 fill('calendar-month', `${year}년 ${Number(month)}월`);
 fill('venue', wedding.venue);
+fill('hall', wedding.hall);
 fill('address', wedding.address);
-fill('message', wedding.message);
-fill('day-message', wedding.dayNote);
-select('[data-day-note]').hidden = !wedding.dayNote;
+fill('closing', wedding.closing);
+document.querySelectorAll('[data-hall]').forEach((element) => {
+  element.hidden = !wedding.hall;
+});
 document.querySelectorAll('[data-preview]').forEach((element) => {
   element.hidden = !wedding.preview;
 });
+
+const message = select('[data-message]');
+for (const paragraph of wedding.message.split(/\n\s*\n/)) {
+  if (!paragraph.trim()) continue;
+  const text = document.createElement('p');
+  text.textContent = paragraph.trim();
+  message.append(text);
+}
+
+const families = select('[data-families]');
+for (const [side, label] of familySides) {
+  const { parents, relation } = wedding.families[side];
+  if (parents.length === 0 && !wedding.preview) continue;
+
+  const row = document.createElement('p');
+  const parentsText = document.createElement('span');
+  parentsText.className = 'family-parents';
+  parentsText.textContent = parents.length ? parents.join(' · ') : `${label} 부모님 성함`;
+  const relationText = document.createElement('span');
+  relationText.className = 'family-relation';
+  relationText.textContent = `의 ${relation} `;
+  const name = document.createElement('strong');
+  name.textContent = wedding[side];
+  row.append(parentsText, relationText, name);
+  families.append(row);
+}
+families.hidden = families.childElementCount === 0;
+
+for (const [field, text] of [
+  ['transit', wedding.transit],
+  ['parking', wedding.parking],
+  ['day-message', wedding.dayNote],
+]) {
+  const element = select(`[data-${field}]`);
+  element.textContent = text;
+  element.parentElement.hidden = !text;
+}
 
 if (wedding.preview) {
   const paletteOptions = [...document.querySelectorAll('input[name="palette"]')];
@@ -77,7 +117,53 @@ if (cover.hidden) {
   cover.parentElement.setAttribute('role', 'img');
   cover.parentElement.setAttribute('aria-label', '표지 사진 자리');
 }
-select('#map-link').href = `https://map.naver.com/p/search/${encodeURIComponent(wedding.address)}`;
+const addressQuery = encodeURIComponent(wedding.address);
+select('#map-link').href = `https://map.naver.com/p/search/${encodeURIComponent(wedding.venue)}`;
+const mapFrame = select('#venue-map');
+const tmapLink = select('#tmap-link');
+const kakaoLink = select('#kakao-navi-link');
+const kakaoNote = select('#kakao-navigation-note');
+kakaoLink.href = `https://map.kakao.com/link/search/${addressQuery}`;
+kakaoLink.setAttribute('aria-describedby', kakaoNote.id);
+kakaoNote.hidden = false;
+if (wedding.coordinates) {
+  const { latitude, longitude } = wedding.coordinates;
+  const mapUrl = new URL('https://www.openstreetmap.org/export/embed.html');
+  const bounds = [longitude - 0.0024, latitude - 0.0016, longitude + 0.0024, latitude + 0.0016];
+  mapUrl.searchParams.set('bbox', bounds.map((coordinate) => coordinate.toFixed(6)).join(','));
+  mapUrl.searchParams.set('layer', 'mapnik');
+  mapUrl.searchParams.set('marker', `${latitude},${longitude}`);
+  mapFrame.src = mapUrl.href;
+  tmapLink.href = `tmap://route?goalname=${addressQuery}&goalx=${longitude}&goaly=${latitude}`;
+  kakaoLink.href = `https://map.kakao.com/link/to/${addressQuery},${latitude},${longitude}`;
+  if (wedding.kakaoJavaScriptKey) {
+    const script = document.createElement('script');
+    script.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
+    script.integrity = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';
+    script.crossOrigin = 'anonymous';
+    script.addEventListener('load', () => {
+      try {
+        window.Kakao.init(wedding.kakaoJavaScriptKey);
+      } catch {
+        return;
+      }
+      kakaoLink.removeAttribute('aria-describedby');
+      kakaoNote.hidden = true;
+      kakaoLink.addEventListener('click', (event) => {
+        try {
+          window.Kakao.Navi.start({ name: wedding.venue, x: longitude, y: latitude, coordType: 'wgs84' });
+          event.preventDefault();
+        } catch {
+          // The link still opens Kakao Map.
+        }
+      });
+    });
+    document.head.append(script);
+  }
+} else {
+  mapFrame.hidden = true;
+  tmapLink.hidden = true;
+}
 
 const calendar = select('#calendar-days');
 const firstWeekday = new Date(Date.UTC(Number(year), Number(month) - 1, 1)).getUTCDay();
@@ -126,6 +212,52 @@ select('#copy-address').addEventListener('click', () => {
   copyText(wedding.address, '주소를 복사했습니다.');
 });
 
+async function renderGiftAccounts() {
+  const data = await fetch(new URL('./gift-accounts.json', import.meta.url))
+    .then((response) => response.ok ? response.json() : null)
+    .catch(() => null);
+
+  fill('gift-message', wedding.giftMessage);
+  const giftAccounts = select('[data-gift-accounts]');
+  for (const [side, label] of familySides) {
+    const accounts = data?.[side] ?? [];
+    if (accounts.length === 0 && !wedding.preview) continue;
+
+    const details = document.createElement('details');
+    details.className = 'gift-account';
+    const summary = document.createElement('summary');
+    summary.textContent = `${label} 측`;
+    details.append(summary);
+    if (accounts.length === 0) {
+      const note = document.createElement('p');
+      note.textContent = '계좌 정보는 추후 안내해 드리겠습니다.';
+      details.append(note);
+    }
+    for (const { role, bank, number, holder } of accounts) {
+      const entry = document.createElement('div');
+      entry.className = 'gift-account-entry';
+      const account = document.createElement('p');
+      const name = document.createElement('strong');
+      name.textContent = role ? `${role} ${holder}` : holder;
+      const bankDetails = document.createElement('span');
+      bankDetails.textContent = `${bank} ${number}`;
+      account.append(name, bankDetails);
+      const copy = document.createElement('button');
+      copy.className = 'button';
+      copy.type = 'button';
+      copy.textContent = '복사';
+      copy.setAttribute('aria-label', `${holder} 계좌번호 복사`);
+      copy.addEventListener('click', () => copyText(number, '계좌번호를 복사했습니다.'));
+      entry.append(account, copy);
+      details.append(entry);
+    }
+    giftAccounts.append(details);
+  }
+  select('[data-gifts]').hidden = giftAccounts.childElementCount === 0;
+}
+
+renderGiftAccounts();
+
 select('#share-invitation').addEventListener('click', async () => {
   const url = new URL(window.location.href);
   url.hash = '';
@@ -150,7 +282,7 @@ const viewerPhoto = select('#viewer-photo');
 const viewerCount = select('#viewer-count');
 const stage = select('#photo-stage');
 const photos = wedding.preview && wedding.photos.length === 0
-  ? Array.from({ length: 20 }, (_, index) => ({ alt: `갤러리 사진 ${index + 1}번 자리` }))
+  ? Array.from({ length: 4 }, (_, index) => ({ alt: `갤러리 사진 ${index + 1}번 자리` }))
   : wedding.photos;
 let currentPhoto = 0;
 
