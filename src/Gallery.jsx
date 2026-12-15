@@ -1,34 +1,24 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-const placeholders = Array.from({ length: 4 }, (_, index) => ({ alt: `갤러리 사진 ${index + 1}번 자리` }));
-
-function Arrow({ className, label, previous = false, onClick }) {
-  return (
-    <button className={className} type="button" aria-label={label} onClick={onClick}>
-      <span className={previous ? 'chevron chevron-left' : 'chevron'} aria-hidden="true" />
-    </button>
-  );
-}
+const previewCount = 3;
+const placeholders = Array.from({ length: previewCount }, (_, index) => ({ alt: `갤러리 사진 ${index + 1}번 자리` }));
 
 export default function Gallery({ photos, preview }) {
   const entries = preview && photos.length === 0 ? placeholders : photos;
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const viewer = useRef(null);
-  const closeButton = useRef(null);
-  const firstThumbnail = useRef(null);
+  const firstExtra = useRef(null);
   const swipeStart = useRef(null);
-  const swipeCompleted = useRef(false);
 
   useLayoutEffect(() => {
-    if (expanded) firstThumbnail.current?.focus();
+    if (expanded) firstExtra.current?.focus();
   }, [expanded]);
 
   if (entries.length === 0) return null;
 
   const photo = entries[index];
-  const count = `${index + 1} / ${entries.length}`;
-  const hasMultiple = entries.length > 1;
+  const thumbnails = expanded ? entries : entries.slice(0, previewCount);
 
   function movePhoto(step) {
     setIndex((current) => (current + step + entries.length) % entries.length);
@@ -37,31 +27,24 @@ export default function Gallery({ photos, preview }) {
   function openViewer(nextIndex) {
     setIndex(nextIndex);
     viewer.current.showModal();
-    closeButton.current.focus();
   }
 
-  const swipeHandlers = {
-    onPointerDown(event) {
-      swipeCompleted.current = false;
-      if (event.pointerType === 'touch' && event.isPrimary) {
-        swipeStart.current = { x: event.clientX, y: event.clientY };
-      }
-    },
-    onPointerUp(event) {
-      const start = swipeStart.current;
-      swipeStart.current = null;
-      if (!start) return;
-      const distance = event.clientX - start.x;
-      const verticalDistance = event.clientY - start.y;
-      if (Math.abs(distance) > 45 && Math.abs(distance) > Math.abs(verticalDistance)) {
-        swipeCompleted.current = true;
-        movePhoto(distance < 0 ? 1 : -1);
-      }
-    },
-    onPointerCancel() {
-      swipeStart.current = null;
-    },
-  };
+  function startSwipe(event) {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      swipeStart.current = { x: event.clientX, y: event.clientY };
+    }
+  }
+
+  function endSwipe(event) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const distance = event.clientX - start.x;
+    const verticalDistance = event.clientY - start.y;
+    if (Math.abs(distance) > 45 && Math.abs(distance) > Math.abs(verticalDistance)) {
+      movePhoto(distance < 0 ? 1 : -1);
+    }
+  }
 
   function moveWithArrowKeys(event) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -70,77 +53,56 @@ export default function Gallery({ photos, preview }) {
   }
 
   return (
-    <section id="gallery" className="gallery shell" aria-labelledby="gallery-title">
-      <h2 id="gallery-title" className="section-title">갤러리</h2>
-      <button
-        id="gallery-feature"
-        className={`gallery-photo gallery-feature${photo.src ? '' : ' photo-skeleton'}`}
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={`${photo.alt} 크게 보기`}
-        onClick={(event) => {
-          if (event.detail === 0 || !swipeCompleted.current) openViewer(index);
-        }}
-        {...swipeHandlers}
-      >
-        <img src={photo.src} alt="" width="480" height="480" loading="lazy" decoding="async" hidden={!photo.src} />
-      </button>
-      {hasMultiple ? (
-        <>
-          <div className="gallery-controls">
-            <Arrow className="gallery-arrow" label="갤러리 이전 사진" previous onClick={() => movePhoto(-1)} />
-            <p id="gallery-count" className="photo-count" aria-live="polite">{count}</p>
-            <Arrow className="gallery-arrow" label="갤러리 다음 사진" onClick={() => movePhoto(1)} />
-          </div>
-          <div id="gallery-grid" className="gallery-grid" hidden={!expanded}>
-            {entries.map(({ src, alt }, photoIndex) => (
-              <button
-                key={photoIndex}
-                ref={photoIndex === 0 ? firstThumbnail : null}
-                className={`gallery-photo${src ? '' : ' photo-skeleton'}`}
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`${alt} 크게 보기`}
-                onClick={() => openViewer(photoIndex)}
-              >
-                <img src={src} alt="" width="480" height="480" loading="lazy" decoding="async" hidden={!src} />
-              </button>
-            ))}
-          </div>
+    <section id="gallery" className="gallery" aria-labelledby="gallery-title">
+      <div className="kicker" aria-hidden="true">Our moments</div>
+      <h2 id="gallery-title">우리의 순간</h2>
+      <div id="gallery-grid" className="collage">
+        {thumbnails.map(({ src, alt }, photoIndex) => (
           <button
-            id="gallery-toggle"
-            className="button gallery-toggle"
+            key={photoIndex}
+            ref={photoIndex === previewCount ? firstExtra : null}
+            className={src ? undefined : 'photo'}
             type="button"
-            aria-controls="gallery-grid"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
+            aria-haspopup="dialog"
+            aria-label={`${alt} 크게 보기`}
+            onClick={() => openViewer(photoIndex)}
           >
-            {expanded ? '사진 접기' : `사진 ${entries.length}장 모아보기`}
+            {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : null}
           </button>
-        </>
+        ))}
+      </div>
+      {entries.length > previewCount ? (
+        <button
+          id="gallery-toggle"
+          className="gallery-toggle"
+          type="button"
+          aria-controls="gallery-grid"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? '사진 접기' : `사진 ${entries.length}장 모아보기`}
+        </button>
       ) : null}
 
-      <dialog ref={viewer} id="photo-viewer" className="photo-viewer" aria-labelledby="viewer-title" onKeyDown={moveWithArrowKeys}>
-        <h2 id="viewer-title" className="visually-hidden">갤러리 사진 크게 보기</h2>
-        <div className="viewer-top">
-          <p id="viewer-count" className="viewer-count" aria-live="polite">{count}</p>
-          <button
-            ref={closeButton}
-            className="viewer-button close-viewer"
-            type="button"
-            aria-label="사진 닫기"
-            onClick={() => viewer.current.close()}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
+      <dialog ref={viewer} id="photo-viewer" aria-label="사진 크게 보기" onKeyDown={moveWithArrowKeys}>
+        <button className="close" type="button" aria-label="닫기" onClick={() => viewer.current.close()}>×</button>
+        <div
+          id="photo-stage"
+          className={photo.src ? 'photo-stage' : 'photo-stage photo'}
+          role={photo.src ? undefined : 'img'}
+          aria-label={photo.src ? undefined : photo.alt}
+          style={!photo.src && index === 0 ? { aspectRatio: 1.28 } : undefined}
+          onPointerDown={startSwipe}
+          onPointerUp={endSwipe}
+          onPointerCancel={() => { swipeStart.current = null; }}
+        >
+          {photo.src ? <img id="viewer-photo" src={photo.src} alt={photo.alt} loading="lazy" /> : null}
         </div>
-        <div id="photo-stage" className={`photo-stage${photo.src ? '' : ' photo-skeleton'}`} {...swipeHandlers}>
-          <img id="viewer-photo" src={photo.src} alt={photo.alt} loading="lazy" hidden={!photo.src} />
-        </div>
-        {hasMultiple ? (
-          <div className="viewer-controls">
-            <Arrow className="viewer-button" label="이전 사진" previous onClick={() => movePhoto(-1)} />
-            <Arrow className="viewer-button" label="다음 사진" onClick={() => movePhoto(1)} />
+        {entries.length > 1 ? (
+          <div className="dialog-controls">
+            <button type="button" aria-label="이전 사진" onClick={() => movePhoto(-1)}>‹</button>
+            <span id="viewer-count" aria-live="polite">{index + 1} / {entries.length}</span>
+            <button type="button" aria-label="다음 사진" onClick={() => movePhoto(1)}>›</button>
           </div>
         ) : null}
       </dialog>

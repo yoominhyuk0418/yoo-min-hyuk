@@ -10,13 +10,13 @@
 
 ## How to get to it (user POV)
 
-오시는 길로 스크롤합니다. 주소 복사를 누르거나 지도 아래의 티맵, 카카오내비, 네이버지도 중 원하는 링크를 누릅니다.
+오시는 길로 스크롤합니다. 주소 복사를 누르거나 지도 아래의 네이버지도, 카카오맵 또는 카카오내비, 티맵 중 원하는 링크를 누릅니다.
 
 ## Driving it with Playwright
 
 Preconditions: 시안에 주소와 좌표가 있고 외부 지도에 접속할 수 있습니다.
 
-- `.agents/skills/verify-invitation/verify.mjs location`을 실행합니다. 지도 프레임이 로드되고, 세 링크에 제공자 주소가 설정되어 있으며, 교통 안내가 표시됩니다.
+- `.agents/skills/verify-invitation/verify.mjs location`을 실행합니다. 지도 프레임이 로드되고, 세 링크에 제공자 주소가 설정되어 있으며, 값이 있는 교통 안내를 펼치면 각 문단이 표시됩니다.
 - 같은 실행에서 주소 복사를 눌러 클립보드에 화면과 동일한 주소가 들어가는지 확인합니다.
 
 ## Gotchas

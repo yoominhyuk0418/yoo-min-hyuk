@@ -24,32 +24,31 @@ export default function GiftAccounts({ preview, message, copyText }) {
   if (!visibleSides.length) return null;
 
   return (
-    <section className="gifts shell" data-gifts="" aria-labelledby="gift-title">
-      <h2 id="gift-title" className="section-title">마음 전하실 곳</h2>
-      <p>{message}</p>
-      <div className="gift-accounts" data-gift-accounts="">
-        {visibleSides.map(([side, label]) => (
-          <details className="gift-account" key={side}>
-            <summary>{label}</summary>
-            {accounts[side]?.length ? accounts[side].map(({ role, holder, bank, number }) => (
-              <div className="gift-account-entry" key={`${bank}-${number}`}>
-                <p>
-                  <strong>{role ? `${role} ${holder}` : holder}</strong>
-                  <span>{bank} {number}</span>
-                </p>
-                <button
-                  className="button"
-                  type="button"
-                  aria-label={`${holder} 계좌번호 복사`}
-                  onClick={() => copyText(number, '계좌번호를 복사했습니다.')}
-                >
-                  복사
-                </button>
+    <section id="gifts" className="gift" aria-labelledby="gift-title">
+      <img className="envelope" width="1402" height="1122" alt="" src="/assets/envelope.png" />
+      <div className="kicker" aria-hidden="true">With love</div>
+      <h2 id="gift-title">마음 전하실 곳</h2>
+      <p className="copy">{message}</p>
+      {visibleSides.map(([side, label]) => (
+        <details key={side}>
+          <summary>{label} 계좌</summary>
+          {accounts[side]?.length ? accounts[side].map(({ role, holder, bank, number }) => (
+            <div className="account" key={`${bank}-${number}`}>
+              <div>
+                {role ? `${role} ${holder}` : holder}
+                <span>{bank} {number}</span>
               </div>
-            )) : <p>계좌 정보는 추후 안내해 드리겠습니다.</p>}
-          </details>
-        ))}
-      </div>
+              <button
+                type="button"
+                aria-label={`${holder} 계좌번호 복사`}
+                onClick={() => copyText(number, '계좌번호를 복사했습니다.')}
+              >
+                복사
+              </button>
+            </div>
+          )) : <p>계좌 정보는 추후 안내해 드리겠습니다.</p>}
+        </details>
+      ))}
     </section>
   );
 }

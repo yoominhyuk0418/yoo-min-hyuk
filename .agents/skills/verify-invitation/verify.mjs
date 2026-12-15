@@ -52,87 +52,82 @@ async function snapshot(page, name, locator = page.locator('body')) {
 
 async function cover(page, width) {
   const hero = page.getByRole('heading', { level: 1 });
-  assert.match(await hero.innerText(), /[가-힣]+\s*·\s*[가-힣]+/);
-  const dates = await page.locator('[data-date-time]').allTextContents();
-  assert.equal(dates.length, 2);
-  assert.equal(dates[0], dates[1]);
-  const date = dates[0].match(/\d{4}년 \d{1,2}월 (\d{1,2})일 [가-힣]+요일 (오전|오후) \d{1,2}시/);
-  assert(date, `예식 일시 확인: "${dates[0]}"`);
+  assert.equal((await hero.innerText()).replace(/\s+/g, ' '), `${wedding.groom} & ${wedding.bride}`);
+  const coverDate = page.locator('.cover time');
+  const calendarDate = page.locator('#schedule time');
+  const isoDate = wedding.date.slice(0, 10);
+  assert.equal(await coverDate.innerText(), isoDate.replaceAll('-', '.'));
+  assert.equal(await calendarDate.innerText(), await coverDate.innerText());
+  const time = await page.locator('.ceremony-time').innerText();
+  assert.match(time, /[가-힣]+요일 (오전|오후) \d{1,2}시/);
+  assert((await page.locator('.when').innerText()).endsWith(time));
   const calendar = page.getByRole('table');
   assert.equal(await calendar.getByRole('columnheader').count(), 7);
   const marked = calendar.getByRole('cell', { name: /예식일/ });
   assert.equal(await marked.count(), 1);
-  assert.match(await marked.textContent(), new RegExp(`^${date[1]}\\s*예식일$`));
-  const coverPlaceholder = page.getByRole('img', { name: '표지 사진 자리', exact: true });
-  await coverPlaceholder.waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#cover-photo').getAttribute('src'), null);
+  assert.equal(await marked.locator('.wedding-day').innerText(), String(Number(isoDate.slice(-2))));
+  const ceremony = Date.parse(wedding.date);
+  await page.clock.setFixedTime(new Date(ceremony - 90061000));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const countdown = page.getByRole('timer');
+  await countdown.waitFor();
+  assert.deepEqual(await countdown.locator('b').allTextContents(), ['01', '01', '01', '01']);
+  await page.getByRole('img', { name: '표지 사진 자리', exact: true }).waitFor();
+  await page.getByRole('img', { name: '마무리 사진 자리', exact: true }).waitFor();
   const invitation = page.getByRole('region', { name: '초대합니다', exact: true });
   assert((await invitation.locator('[data-message] p').count()) >= 2);
   await invitation.locator('[data-families]').waitFor({ state: 'visible' });
   await page.getByRole('region', { name: '마음 전하실 곳' }).waitFor();
-  assert.deepEqual(await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents(), [
-    '초대합니다', '오시는 길', '예식 일정', '마음 전하실 곳', '갤러리',
+  await page.evaluate(() => document.fonts.ready);
+  const sections = page.locator('main > section');
+  assert.deepEqual(await sections.evaluateAll((items) => items.map((item) => item.id)), [
+    'invitation', 'location', 'schedule', 'gifts', 'gallery',
   ]);
+  const illustrations = page.locator('.rings, .envelope');
+  assert.equal(await illustrations.count(), 2);
+  await illustrations.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+  const heights = await page.locator('header, main > section, footer').evaluateAll((items) =>
+    items.map((item) => item.offsetHeight)
+  );
+  assert.equal(heights.length, 7);
+  assert.equal(new Set(heights).size, 1, `섹션 높이: ${heights}`);
 
-  const background = () => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
-  const fits = () => page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth);
-  const eucalyptus = page.getByRole('radio', { name: '유칼립투스' });
-  const ocean = page.getByRole('radio', { name: '오션 블루' });
-  assert(await eucalyptus.isChecked());
-  assert(await fits());
-  const eucalyptusBackground = await background();
-  await snapshot(page, `표지-${width}-유칼립투스`);
-  await page.getByText('오션 블루', { exact: true }).tap();
-  assert(await ocean.isChecked());
-  assert.notEqual(await background(), eucalyptusBackground);
-  assert(await fits());
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.documentElement.dataset.palette === 'ocean');
-  assert(await ocean.isChecked());
-  assert.equal(new URL(page.url()).searchParams.get('palette'), 'ocean');
-  await coverPlaceholder.waitFor({ state: 'visible' });
+  for (const query of ['', '?palette=eucalyptus']) {
+    if (query) await page.goto(new URL(query, page.url()).href, { waitUntil: 'domcontentloaded' });
+    await hero.waitFor();
+    assert.equal(await page.getByRole('group', { name: '색상 시안' }).count(), 0);
+    assert.equal(await page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(248, 250, 251)');
+    assert.equal(await marked.locator('.wedding-day').evaluate((day) => getComputedStyle(day, '::before').backgroundColor), 'rgb(237, 199, 201)');
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#f8fafb');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+  }
   await snapshot(page, `표지-${width}-오션블루`);
-  log(`통과: ${width}px 두 색상과 새로고침, 예식 일시, 달력, 초대 글`);
+  log(`통과: ${width}px 기본 주소와 이전 시안 주소의 오션 블루, 예식 일시, 달력, 초대 글`);
 }
 
 async function gallery(page) {
-  const featured = page.locator('#gallery-feature');
-  const count = page.locator('#gallery-count');
-  const initial = (await count.innerText()).match(/^1\s*\/\s*(\d+)$/);
-  assert(initial && Number(initial[1]) >= 2);
-  const total = Number(initial[1]);
-  const initialLabel = await featured.getAttribute('aria-label');
-  assert.match(initialLabel, /사진 1번 자리/);
-  assert.equal(await featured.locator('img').getAttribute('src'), null);
-  await page.getByRole('button', { name: '갤러리 다음 사진', exact: true }).tap();
-  assert.notEqual(await featured.getAttribute('aria-label'), initialLabel);
-  assert.equal(await count.innerText(), `2 / ${total}`);
-  await page.getByRole('button', { name: '갤러리 이전 사진', exact: true }).tap();
-  assert.equal(await count.innerText(), `1 / ${total}`);
-  await featured.tap();
-  const viewer = page.getByRole('dialog', { name: '갤러리 사진 크게 보기' });
-  await viewer.waitFor({ state: 'visible' });
+  const photos = page.locator('#gallery-grid').getByRole('button');
+  assert.equal(await photos.count(), 3);
+  assert.equal(await page.locator('#gallery-grid img[src]').count(), 0);
+  await photos.first().tap();
+  const viewer = page.getByRole('dialog', { name: '사진 크게 보기' });
+  await viewer.waitFor();
+  const count = viewer.locator('#viewer-count');
+  assert.equal(await count.innerText(), '1 / 3');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await viewer.locator('#viewer-count').innerText(), `2 / ${total}`);
+  assert.equal(await count.innerText(), '2 / 3');
+  await viewer.getByRole('button', { name: '이전 사진' }).tap();
+  assert.equal(await count.innerText(), '1 / 3');
   await page.keyboard.press('Escape');
   await viewer.waitFor({ state: 'hidden' });
-
-  const toggle = page.locator('#gallery-toggle');
-  await toggle.tap();
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  const thumbnails = page.locator('#gallery-grid').getByRole('button');
-  assert.equal(await thumbnails.count(), total);
-  assert.equal(await page.locator('#gallery-grid img[src]').count(), 0);
-  await thumbnails.last().tap();
-  await viewer.waitFor({ state: 'visible' });
-  assert.equal(await viewer.locator('#viewer-count').innerText(), `${total} / ${total}`);
-  await viewer.locator('#photo-stage.photo-skeleton').waitFor({ state: 'visible' });
-  assert.equal(await viewer.locator('#viewer-photo').getAttribute('src'), null);
+  await photos.last().tap();
+  assert.equal(await count.innerText(), '3 / 3');
+  await viewer.getByRole('button', { name: '다음 사진' }).tap();
+  assert.equal(await count.innerText(), '1 / 3');
   await snapshot(page, '갤러리-사진-크게-보기', viewer);
-  await viewer.getByRole('button', { name: '사진 닫기' }).tap();
-  await toggle.tap();
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-  log('통과: 갤러리 앞뒤 이동, 전체 사진 펼치기와 접기, 사진 확대와 닫기');
+  await viewer.getByRole('button', { name: '닫기' }).tap();
+  await viewer.waitFor({ state: 'hidden' });
+  log('통과: 갤러리 사진 확대, 앞뒤 이동, 순환과 닫기');
 }
 
 async function clipboard(page, button, expected, confirmation) {
@@ -158,7 +153,7 @@ async function location(page) {
   assert.equal(address, wedding.address);
   assert.equal(coordinates, `${wedding.coordinates.latitude},${wedding.coordinates.longitude}`);
   const tmap = new URL(await directions.getByRole('link', { name: /티맵/ }).getAttribute('href'));
-  const kakao = new URL(await directions.getByRole('link', { name: /카카오내비/ }).getAttribute('href'));
+  const kakao = new URL(await directions.getByRole('link', { name: /카카오(맵|내비)/ }).getAttribute('href'));
   const naver = new URL(await directions.getByRole('link', { name: /네이버지도/ }).getAttribute('href'));
   assert.equal(tmap.protocol, 'tmap:');
   assert.equal(tmap.host, 'route');
@@ -170,7 +165,15 @@ async function location(page) {
   assert.equal(naver.origin, 'https://map.naver.com');
   assert.equal(decodeURIComponent(naver.pathname), `/p/search/${wedding.venue}`);
   for (const [name, text] of [['대중교통', wedding.transit], ['주차 안내', wedding.parking], ['예식 당일 안내', wedding.dayNote]]) {
-    assert.equal(await directions.getByRole('heading', { name, exact: true }).isVisible(), Boolean(text));
+    const summary = directions.getByText(name, { exact: true });
+    assert.equal(await summary.isVisible(), Boolean(text));
+    if (text) {
+      await summary.tap();
+      for (const line of text.split('\n')) {
+        assert(await directions.getByText(line, { exact: true }).isVisible());
+      }
+      await summary.tap();
+    }
   }
   await clipboard(page, directions.getByRole('button', { name: '주소 복사' }), address, '주소를 복사했습니다.');
   await directions.evaluate((section) => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -252,7 +255,7 @@ try {
       const page = await context.newPage();
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.documentElement.dataset.palette);
+      await page.getByRole('heading', { level: 1 }).waitFor();
       if (mode === 'all') {
         await cover(page, width);
         if (width === 390) {

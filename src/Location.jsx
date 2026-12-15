@@ -65,44 +65,34 @@ export default function Location({ wedding, copyText }) {
     .filter(([, text]) => text);
 
   return (
-    <section id="location" className="location shell" aria-labelledby="location-title">
-      <h2 id="location-title" className="section-title">오시는 길</h2>
-      <p className="venue-name">{venue}</p>
-      {hall ? <p className="venue-hall">{hall}</p> : null}
-      <div className="venue-address">
+    <section id="location" className="location" aria-labelledby="location-title">
+      <div className="kicker" aria-hidden="true">Location</div>
+      <h2 id="location-title">오시는 길</h2>
+      <h3>{venue}{hall ? ` ${hall}` : ''}</h3>
+      <div className="address">
         <span data-address="">{address}</span>
-        <button className="address-copy" type="button" onClick={() => copyText(address, '주소를 복사했습니다.')}>
+        <button id="copy" type="button" onClick={() => copyText(address, '주소를 복사했습니다.')}>
           주소 복사
         </button>
       </div>
-      {links.map ? <iframe id="venue-map" className="venue-map" title="예식장 위치 지도" loading="lazy" src={links.map} /> : null}
-      <div className="venue-actions" role="group" aria-label="지도 앱으로 길 찾기">
-        {links.tmap ? <a className="button" href={links.tmap}>티맵</a> : null}
-        <a
-          className="button"
-          href={links.kakao}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-describedby={kakaoNavi ? undefined : 'kakao-navigation-note'}
-          onClick={startKakaoNavi}
-        >
-          카카오내비
-        </a>
-        <a className="button" href={links.naver} target="_blank" rel="noopener noreferrer">네이버지도</a>
-      </div>
-      {kakaoNavi ? null : (
-        <p className="navigation-note" id="kakao-navigation-note">카카오내비 연결 전에는 카카오맵 길찾기로 열립니다.</p>
-      )}
-      {details.length ? (
-        <div className="travel-details">
-          {details.map(([label, text]) => (
-            <div className="travel-detail" key={label}>
-              <h3>{label}</h3>
-              <p>{text}</p>
-            </div>
-          ))}
+      {links.map ? (
+        <div className="map">
+          <iframe id="venue-map" title="예식장 위치 지도" loading="lazy" src={links.map} />
         </div>
       ) : null}
+      <div className="links" role="group" aria-label="지도 앱으로 길 찾기">
+        <a href={links.naver} target="_blank" rel="noopener noreferrer">네이버지도</a>
+        <a href={links.kakao} target="_blank" rel="noopener noreferrer" onClick={startKakaoNavi}>
+          {kakaoNavi ? '카카오내비' : '카카오맵'}
+        </a>
+        {links.tmap ? <a href={links.tmap}>티맵</a> : null}
+      </div>
+      {details.map(([label, text], index) => (
+        <details className={index === 0 ? 'travel' : undefined} key={label}>
+          <summary>{label}</summary>
+          {text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
+        </details>
+      ))}
     </section>
   );
 }
