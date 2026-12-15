@@ -5,8 +5,8 @@ React와 Vite로 만든 오션 블루 색상의 모바일 청첩장입니다. �
 ## 내용과 사진 바꾸기
 
 - `groom`, `bride`, `date`, `venue`, `hall`을 실제 정보로 바꾸세요. `date`는 `2027-05-15T13:30:00+09:00`처럼 한국 시간 오프셋을 포함합니다. 표지의 날짜와 달력이 함께 바뀝니다.
-- 초대 글은 `message`, 가족 이름과 관계는 `families`, 마지막 감사 인사는 `closing`에 적습니다. 가족별 `parents`에 부모님 성함을 순서대로 입력합니다. 빈 줄로 초대 글의 문단을 나눌 수 있습니다.
-- 사진 파일을 `public/assets/photos/`에 넣으세요. 표지는 `cover`에 `{ src: '/assets/photos/cover.webp', alt: '표지 사진 설명' }`처럼 설정합니다. 갤러리의 `photos`에는 같은 형식으로 순서대로 넣습니다. 사진을 넣기 전까지 시안에는 사진 자리가 표시됩니다.
+- 초대 글은 `message`, 가족 이름과 관계는 `families`, 마지막 감사 인사는 `closing`에 적습니다. 가족별 `parents`에 부모님 성함을 순서대로 입력하고 `givenName`에 성을 뺀 신랑 또는 신부의 이름을 적습니다. 빈 줄로 초대 글의 문단을 나눌 수 있습니다.
+- 사진 파일을 `public/assets/photos/`에 넣으세요. 표지는 `cover`에 `{ src: '/assets/photos/cover.webp', alt: '표지 사진 설명' }`처럼 설정합니다. 갤러리의 `photos`에는 같은 형식으로 순서대로 넣습니다. 처음 세 장은 한 장을 크게, 두 장을 나란히 배치합니다. 네 장부터는 모아보기 버튼이 표시됩니다. 사진을 넣기 전까지 시안에는 사진 자리가 표시됩니다.
 - `address`는 주소 복사에, `venue`는 네이버지도 검색에, `coordinates`의 위도·경도는 내장 지도와 티맵, 카카오 길찾기에 사용합니다. 예식장 주소와 좌표를 함께 바꾸세요. `transit`, `parking`, `dayNote`에는 각각 대중교통, 주차, 당일 안내를 적습니다. 빈 항목은 숨겨집니다.
 - 카카오내비 앱으로 바로 안내하려면 [카카오디벨로퍼스](https://developers.kakao.com/docs/ko/kakaonavi/js)에 청첩장 도메인을 등록하고 `kakaoJavaScriptKey`에 해당 앱의 JavaScript 키를 입력하세요. 키가 비어 있으면 버튼은 카카오맵 길찾기를 엽니다. 티맵 길 안내는 설치된 티맵 앱에서 열립니다.
 - 축의금 안내는 로컬에서 `gift-accounts.json`에 저장합니다. 최상위 키는 `groom`과 `bride`이고 각 항목은 `{ role, holder, bank, number }` 형식입니다. `role`은 생략할 수 있습니다. 두 목록이 비어 있으면 최종 청첩장에서 해당 섹션이 숨겨집니다.
@@ -25,4 +25,4 @@ Node.js 22.12 이상이 필요합니다. 개발 서버가 표시하는 로컬 �
 
 Vercel에서 GitHub 저장소 `yoominhyuk0418/yoo-min-hyuk`를 가져오고 **Framework Preset**을 **Other**, **Root Directory**를 저장소 루트로 지정합니다. 빌드 명령과 출력 폴더는 `vercel.json`에서 설정합니다. 실제 계좌 안내를 표시하려면 `gift-accounts.json`과 같은 형식의 JSON을 Vercel 프로덕션 환경 변수 `WEDDING_GIFT_ACCOUNTS`에 등록합니다. 해당 파일은 Git에서 제외되며, 배포된 청첩장에서는 하객이 계좌번호를 볼 수 있습니다.
 
-Pretendard는 SIL Open Font License로 배포됩니다. [Pretendard](https://github.com/orioncactus/pretendard) · [라이선스](public/assets/fonts/OFL.txt)
+글꼴은 SIL Open Font License로 배포됩니다. [나눔명조](public/assets/fonts/nanum-myeongjo-OFL.txt) · [Cormorant Garamond](public/assets/fonts/cormorant-garamond-OFL.txt) · [Pinyon Script](public/assets/fonts/pinyon-script-OFL.txt) · [Pretendard](https://github.com/orioncactus/pretendard) · [라이선스](public/assets/fonts/OFL.txt)

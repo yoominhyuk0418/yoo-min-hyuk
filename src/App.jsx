@@ -1,69 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
+import Calendar, { formatSchedule } from './Calendar.jsx';
 import Gallery from './Gallery.jsx';
 import GiftAccounts from './GiftAccounts.jsx';
 import Location from './Location.jsx';
 
 const familySides = [['groom', '신랑'], ['bride', '신부']];
-const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
-function formatSchedule(value) {
-  const date = new Date(value);
-  const parts = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(date);
-  const { year, month, day, weekday, dayPeriod, hour, minute } = Object.fromEntries(
-    parts.map(({ type, value: part }) => [type, part]),
-  );
-  const monthLabel = `${year}년 ${month}월`;
-  const minutes = Number(minute) ? ` ${Number(minute)}분` : '';
-  const firstWeekday = new Date(Date.UTC(year, Number(month) - 1, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const weeks = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) }, (_, week) =>
-    weekdays.map((_, column) => {
-      const dayNumber = week * 7 + column - firstWeekday + 1;
-      return dayNumber >= 1 && dayNumber <= daysInMonth ? dayNumber : null;
-    }),
-  );
-
-  return {
-    dateTime: `${monthLabel} ${day}일 ${weekday} ${dayPeriod} ${hour}시${minutes}`,
-    monthLabel,
-    weddingDay: Number(day),
-    weeks,
-  };
-}
-
-function Cover({ wedding, dateTime }) {
+function Cover({ wedding, schedule }) {
   const { cover, groom, bride, venue, hall } = wedding;
   return (
-    <section className="hero shell" aria-labelledby="couple-names">
-      <div className="hero-media" role={cover?.src ? undefined : 'img'} aria-label={cover?.src ? undefined : '표지 사진 자리'}>
-        <img
-          id="cover-photo"
-          src={cover?.src}
-          alt={cover?.alt ?? ''}
-          width="1100"
-          height="1375"
-          fetchPriority="high"
-          hidden={!cover?.src}
-        />
+    <header className="cover">
+      <div className="portrait">
+        {cover?.src ? (
+          <img id="cover-photo" className="cover-image" src={cover.src} alt={cover.alt ?? ''} fetchPriority="high" />
+        ) : wedding.preview ? (
+          <div className="photo" role="img" aria-label="표지 사진 자리" />
+        ) : null}
+        <div className="title">
+          <span lang="en">Our Wedding</span>
+          <time dateTime={schedule.isoDate}>{schedule.dateLabel}</time>
+        </div>
       </div>
-      <p className="cover-announcement">저희 결혼합니다</p>
-      <h1 id="couple-names" className="couple-names">
-        {groom}<span className="name-dot"> · </span>{bride}
-      </h1>
-      <div className="hero-details">
-        <p className="hero-date" data-date-time="">{dateTime}</p>
-        <p><span>{venue}</span>{hall ? <span className="hero-hall">{hall}</span> : null}</p>
-      </div>
-    </section>
+      <h1>{groom} <i>&amp;</i> {bride}</h1>
+      <p className="when" data-date-time="">{schedule.dateTime}</p>
+      <p className="where">{[venue, hall].filter(Boolean).join(' ')}</p>
+    </header>
   );
 }
 
@@ -74,51 +35,21 @@ function InvitationLetter({ wedding }) {
     .filter(({ parents }) => parents.length || wedding.preview);
 
   return (
-    <section id="invitation" className="invitation shell" aria-labelledby="invitation-title">
-      <h2 id="invitation-title" className="section-title">초대합니다</h2>
-      <div className="invitation-message" data-message="">
+    <section id="invitation" className="letter" aria-labelledby="invitation-title">
+      <img className="rings" width="1402" height="1122" alt="" src="/assets/rings.png" />
+      <h2 id="invitation-title">초대합니다</h2>
+      <div className="copy" data-message="">
         {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </div>
       {families.length ? (
-        <div className="invitation-families" data-families="">
-          {families.map(({ side, label, parents, relation }) => (
+        <div className="families" data-families="">
+          {families.map(({ side, label, parents, relation, givenName }) => (
             <p key={side}>
-              <span className="family-parents">{parents.length ? parents.join(' · ') : `${label} 부모님 성함`}</span>
-              <span className="family-relation">의 {relation} </span>
-              <strong>{wedding[side]}</strong>
+              {parents.length ? parents.join(' · ') : `${label} 부모님 성함`} <small>의 {relation}</small> <b>{givenName ?? wedding[side]}</b>
             </p>
           ))}
         </div>
       ) : null}
-    </section>
-  );
-}
-
-function Calendar({ schedule }) {
-  const { dateTime, monthLabel, weddingDay, weeks } = schedule;
-  return (
-    <section id="schedule" className="calendar-section shell" aria-labelledby="calendar-title">
-      <h2 id="calendar-title" className="section-title">예식 일정</h2>
-      <p className="calendar-time" data-date-time="">{dateTime}</p>
-      <table className="calendar">
-        <caption><span className="visually-hidden">{monthLabel}</span></caption>
-        <thead>
-          <tr>{weekdays.map((day) => <th key={day} scope="col" abbr={`${day}요일`}>{day}</th>)}</tr>
-        </thead>
-        <tbody>
-          {weeks.map((week, index) => (
-            <tr key={index}>
-              {week.map((day, column) => (
-                <td key={weekdays[column]}>
-                  {day === weddingDay ? (
-                    <><span className="wedding-day">{day}</span><span className="visually-hidden"> 예식일</span></>
-                  ) : day}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   );
 }
@@ -139,14 +70,12 @@ function Closing({ wedding, copyText }) {
   }
 
   return (
-    <footer className="site-footer shell">
-      <div className="closing">
-        <p className="closing-message" data-closing="">{wedding.closing}</p>
-        <p className="closing-signature">{wedding.groom} · {wedding.bride} 드림</p>
-        <button className="button button-primary share-button" type="button" onClick={shareInvitation}>
-          청첩장 공유하기
-        </button>
-      </div>
+    <footer>
+      {wedding.preview && <div className="photo wide" role="img" aria-label="마무리 사진 자리" />}
+      <h2 lang="en">Thank you</h2>
+      <p className="copy" data-closing="">{wedding.closing}</p>
+      <p className="signature">{`${wedding.groom} · ${wedding.bride} 드림`}</p>
+      <button className="share" type="button" onClick={shareInvitation}>청첩장 공유하기</button>
     </footer>
   );
 }
@@ -171,15 +100,15 @@ export default function App({ wedding }) {
   return (
     <>
       <main>
-        <Cover wedding={wedding} dateTime={schedule.dateTime} />
+        <Cover wedding={wedding} schedule={schedule} />
         <InvitationLetter wedding={wedding} />
         <Location wedding={wedding} copyText={copyText} />
-        <Calendar schedule={schedule} />
+        <Calendar schedule={schedule} groom={wedding.groom} bride={wedding.bride} />
         <GiftAccounts preview={wedding.preview} message={wedding.giftMessage} copyText={copyText} />
         <Gallery photos={wedding.photos} preview={wedding.preview} />
       </main>
       <Closing wedding={wedding} copyText={copyText} />
-      <p className="notice" role="status" aria-live="polite">{notice}</p>
+      <div id="notice" role="status" aria-live="polite">{notice}</div>
     </>
   );
 }
