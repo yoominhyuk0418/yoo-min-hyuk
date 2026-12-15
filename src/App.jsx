@@ -1,12 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Gallery from './Gallery.jsx';
 import GiftAccounts from './GiftAccounts.jsx';
 import Location from './Location.jsx';
 
-const palettes = [
-  { id: 'eucalyptus', label: '유칼립투스' },
-  { id: 'ocean', label: '오션 블루' },
-];
 const familySides = [['groom', '신랑'], ['bride', '신부']];
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -42,51 +38,6 @@ function formatSchedule(value) {
     weddingDay: Number(day),
     weeks,
   };
-}
-
-function PalettePicker() {
-  const [palette, setPalette] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get('palette');
-    return palettes.find(({ id }) => id === requested)?.id ?? palettes[0].id;
-  });
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.palette = palette;
-    document.querySelector('meta[name="theme-color"]').content =
-      getComputedStyle(root).getPropertyValue('--paper').trim();
-  }, [palette]);
-
-  function selectPalette(id) {
-    setPalette(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('palette', id);
-    window.history.replaceState(window.history.state, '', url);
-  }
-
-  return (
-    <div className="palette-bar" data-preview="">
-      <fieldset className="palette-picker shell">
-        <legend className="visually-hidden">색상 시안</legend>
-        {palettes.map(({ id, label }) => (
-          <label className="palette-option" key={id}>
-            <input
-              className="visually-hidden"
-              type="radio"
-              name="palette"
-              value={id}
-              checked={palette === id}
-              onChange={() => selectPalette(id)}
-            />
-            <span className="palette-label">
-              <span className={`swatch swatch-${id}`} aria-hidden="true" />
-              {label}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-    </div>
-  );
 }
 
 function Cover({ wedding, dateTime }) {
@@ -219,7 +170,6 @@ export default function App({ wedding }) {
 
   return (
     <>
-      {wedding.preview ? <PalettePicker /> : null}
       <main>
         <Cover wedding={wedding} dateTime={schedule.dateTime} />
         <InvitationLetter wedding={wedding} />

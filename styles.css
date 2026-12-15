@@ -10,21 +10,6 @@
   font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   background: var(--surround);
   color: var(--ink);
-  --surround: #ded6d3;
-  --paper: #f5f6f2;
-  --ink: #0f2f24;
-  --muted: #41574d;
-  --line: #c5d0cc;
-  --accent: #2d4d42;
-  --outline: #728979;
-  --tint: #e8eeea;
-  --hover: #dce7e0;
-  --placeholder: #c5d0cc;
-  --placeholder-ink: #4f685c;
-  --gutter: clamp(1.25rem, 6vw, 2.25rem);
-}
-
-:root[data-palette='ocean'] {
   --surround: #d0d9d6;
   --paper: #f4f7f8;
   --ink: #203b4a;
@@ -36,6 +21,7 @@
   --hover: #d7e5eb;
   --placeholder: #b9cdd6;
   --placeholder-ink: #4d6c7e;
+  --gutter: clamp(1.25rem, 6vw, 2.25rem);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -61,54 +47,6 @@ button { cursor: pointer; }
   margin-inline: auto;
   text-align: center;
 }
-
-.palette-bar {
-  position: sticky;
-  z-index: 1;
-  inset-block-start: 0;
-  padding-block: .5rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.palette-picker {
-  display: flex;
-  justify-content: center;
-  gap: .5rem;
-  min-inline-size: 0;
-  padding: 0;
-  border: 0;
-}
-
-.palette-option { display: block; cursor: pointer; }
-
-.palette-label {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  min-height: 2.75rem;
-  padding-inline: .75rem;
-  border: 1px solid var(--line);
-  border-radius: 2rem;
-  font-size: .875rem;
-  font-weight: 580;
-  white-space: nowrap;
-}
-
-.palette-label:hover { background: var(--tint); }
-.palette-option input:checked + .palette-label { background: var(--accent); border-color: var(--accent); color: var(--paper); }
-.palette-option input:focus-visible + .palette-label { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.swatch {
-  flex: none;
-  width: .8rem;
-  height: .8rem;
-  border: 1px solid #ffffffa0;
-  border-radius: 50%;
-}
-
-.swatch-eucalyptus { background: linear-gradient(135deg, #728979 50%, #c5d0cc 50%); }
-.swatch-ocean { background: linear-gradient(135deg, #9bb7c3 50%, #b2a390 50%); }
 
 .hero {
   padding-block: 1.75rem 3.5rem;
@@ -165,7 +103,6 @@ button { cursor: pointer; }
 }
 
 section[id] { scroll-margin-block-start: 1.5rem; }
-body:has(.palette-bar:not([hidden])) section[id] { scroll-margin-block-start: 5rem; }
 
 .hero ~ section {
   padding-block: 3.5rem;

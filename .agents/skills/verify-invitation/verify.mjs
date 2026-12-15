@@ -74,25 +74,17 @@ async function cover(page, width) {
     '초대합니다', '오시는 길', '예식 일정', '마음 전하실 곳', '갤러리',
   ]);
 
-  const background = () => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
-  const fits = () => page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth);
-  const eucalyptus = page.getByRole('radio', { name: '유칼립투스' });
-  const ocean = page.getByRole('radio', { name: '오션 블루' });
-  assert(await eucalyptus.isChecked());
-  assert(await fits());
-  const eucalyptusBackground = await background();
-  await snapshot(page, `표지-${width}-유칼립투스`);
-  await page.getByText('오션 블루', { exact: true }).tap();
-  assert(await ocean.isChecked());
-  assert.notEqual(await background(), eucalyptusBackground);
-  assert(await fits());
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.documentElement.dataset.palette === 'ocean');
-  assert(await ocean.isChecked());
-  assert.equal(new URL(page.url()).searchParams.get('palette'), 'ocean');
-  await coverPlaceholder.waitFor({ state: 'visible' });
+  for (const query of ['', '?palette=eucalyptus']) {
+    if (query) await page.goto(new URL(query, page.url()).href, { waitUntil: 'domcontentloaded' });
+    await hero.waitFor();
+    assert.equal(await page.getByRole('group', { name: '색상 시안' }).count(), 0);
+    assert.equal(await page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(244, 247, 248)');
+    assert.equal(await marked.locator('.wedding-day').evaluate((day) => getComputedStyle(day).backgroundColor), 'rgb(60, 91, 109)');
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#f4f7f8');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+  }
   await snapshot(page, `표지-${width}-오션블루`);
-  log(`통과: ${width}px 두 색상과 새로고침, 예식 일시, 달력, 초대 글`);
+  log(`통과: ${width}px 기본 주소와 이전 시안 주소의 오션 블루, 예식 일시, 달력, 초대 글`);
 }
 
 async function gallery(page) {
@@ -252,7 +244,7 @@ try {
       const page = await context.newPage();
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.documentElement.dataset.palette);
+      await page.getByRole('heading', { level: 1 }).waitFor();
       if (mode === 'all') {
         await cover(page, width);
         if (width === 390) {
