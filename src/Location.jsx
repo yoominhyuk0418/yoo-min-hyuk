@@ -71,7 +71,7 @@ export default function Location({ wedding, copyText }) {
       <h3>{venue}{hall ? ` ${hall}` : ''}</h3>
       <div className="address">
         <span data-address="">{address}</span>
-        <button id="copy" type="button" onClick={() => copyText(address, '주소를 복사했습니다.')}>
+        <button id="copy" type="button" onClick={() => copyText(address)}>
           주소 복사
         </button>
       </div>
@@ -90,7 +90,11 @@ export default function Location({ wedding, copyText }) {
       {details.map(([label, text], index) => (
         <details className={index === 0 ? 'travel' : undefined} key={label}>
           <summary>{label}</summary>
-          {text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
+          {text.split('\n\n').map((paragraph) => (
+            <p key={paragraph}>
+              {paragraph.split('\n').map((line) => <span key={line}>{line}</span>)}
+            </p>
+          ))}
         </details>
       ))}
     </section>

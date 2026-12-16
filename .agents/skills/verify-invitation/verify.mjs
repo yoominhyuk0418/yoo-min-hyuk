@@ -7,10 +7,11 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { wedding } from '../../../wedding.js';
 
 const mode = process.argv[2] ?? 'all';
-const modes = ['doctor', 'cover', 'gallery', 'location', 'closing', 'all'];
+const modes = ['doctor', 'cover', 'gallery', 'location', 'gifts', 'all'];
 assert(modes.includes(mode), `검증 항목: ${modes.join(' | ')}`);
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const evidence = mkdtempSync(join(tmpdir(), 'verify-invitation-'));
@@ -72,8 +73,27 @@ async function cover(page, width) {
   const countdown = page.getByRole('timer');
   await countdown.waitFor();
   assert.deepEqual(await countdown.locator('b').allTextContents(), ['01', '01', '01', '01']);
-  await page.getByRole('img', { name: '표지 사진 자리', exact: true }).waitFor();
-  await page.getByRole('img', { name: '마무리 사진 자리', exact: true }).waitFor();
+  const share = page.getByRole('button', { name: '청첩장 공유하기' });
+  const position = await share.boundingBox();
+  assert(position && position.x > width / 2 && position.y > page.viewportSize().height / 2);
+  for (const [selector, photo] of [['header img', wedding.cover], ['main > img:last-child', wedding.end]]) {
+    const image = page.locator(selector);
+    assert.equal(await image.getAttribute('src'), photo.src);
+    assert.equal(await image.getAttribute('alt'), photo.alt);
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate((item) => item.decode());
+    assert(await image.isVisible());
+    assert.deepEqual(await share.boundingBox(), position);
+  }
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  const shareURL = await page.locator('meta[property="og:url"]').getAttribute('content');
+  await clipboard(page, share, shareURL, '청첩장 링크를 복사했습니다.');
+  await hero.scrollIntoViewIfNeeded();
+  const { groom, bride } = wedding.families;
+  const names = `${groom.givenName ?? wedding.groom} ♥ ${bride.givenName ?? wedding.bride}`;
+  assert((await page.locator('.days-left').innerText()).includes(names));
+  assert.equal(await page.locator('.days-left span').evaluate((heart) => getComputedStyle(heart).color), 'rgb(40, 123, 183)');
+  assert.equal(await page.getByRole('contentinfo').count(), 0);
   const invitation = page.getByRole('region', { name: '초대합니다', exact: true });
   assert((await invitation.locator('[data-message] p').count()) >= 2);
   await invitation.locator('[data-families]').waitFor({ state: 'visible' });
@@ -81,15 +101,22 @@ async function cover(page, width) {
   await page.evaluate(() => document.fonts.ready);
   const sections = page.locator('main > section');
   assert.deepEqual(await sections.evaluateAll((items) => items.map((item) => item.id)), [
-    'invitation', 'location', 'schedule', 'gifts', 'gallery',
+    'invitation', 'schedule', 'location', 'gifts', 'gallery',
   ]);
   const illustrations = page.locator('.rings, .envelope');
   assert.equal(await illustrations.count(), 2);
-  await illustrations.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
-  const heights = await page.locator('header, main > section, footer').evaluateAll((items) =>
+  const colors = await illustrations.evaluateAll((items) => Promise.all(items.map(async (item) => {
+    const style = getComputedStyle(item);
+    const image = new Image();
+    image.src = style.maskImage.match(/url\("(.+)"\)/)[1];
+    await image.decode();
+    return style.backgroundColor;
+  })));
+  assert.deepEqual(colors, ['rgb(99, 168, 213)', 'rgb(99, 168, 213)']);
+  const heights = await page.locator('header, main > section').evaluateAll((items) =>
     items.map((item) => item.offsetHeight)
   );
-  assert.equal(heights.length, 7);
+  assert.equal(heights.length, 6);
   assert.equal(new Set(heights).size, 1, `섹션 높이: ${heights}`);
 
   for (const query of ['', '?palette=eucalyptus']) {
@@ -102,7 +129,27 @@ async function cover(page, width) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
   }
   await snapshot(page, `표지-${width}-오션블루`);
-  log(`통과: ${width}px 기본 주소와 이전 시안 주소의 오션 블루, 예식 일시, 달력, 초대 글`);
+  log(`통과: ${width}px 표지와 마무리 사진, 오션 블루, 예식 일시, 달력, 초대 글`);
+}
+
+async function sharePreview(browser, origin) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(origin);
+  const meta = (key) => page.locator(`meta[property="og:${key}"]`).getAttribute('content');
+  const title = `${wedding.groom} & ${wedding.bride} 결혼합니다.`;
+  assert.equal(await page.title(), title);
+  assert.equal(await meta('title'), title);
+  assert.equal(await meta('description'), '2027년 4월 18일 12:30\n메종드아나하 그랜드볼룸홀');
+  const url = new URL(await meta('image'));
+  assert.equal(url.href, 'https://yoo-min-hyuk.vercel.app/assets/photos/og.jpg');
+  const response = await page.request.get(new URL(url.pathname, origin).href);
+  assert(response.ok());
+  assert.equal(response.headers()['content-type'], 'image/jpeg');
+  const { width, height } = await sharp(await response.body()).metadata();
+  assert.equal(width, Number(await meta('image:width')));
+  assert.equal(height, Number(await meta('image:height')));
+  await page.close();
+  log('통과: 자바스크립트 없이 읽을 수 있는 링크 공유 문구와 이미지');
 }
 
 async function gallery(page) {
@@ -112,6 +159,7 @@ async function gallery(page) {
   await photos.first().tap();
   const viewer = page.getByRole('dialog', { name: '사진 크게 보기' });
   await viewer.waitFor();
+  assert(!(await page.locator('.share-invitation').isVisible()));
   const count = viewer.locator('#viewer-count');
   assert.equal(await count.innerText(), '1 / 3');
   await page.keyboard.press('ArrowRight');
@@ -169,7 +217,7 @@ async function location(page) {
     assert.equal(await summary.isVisible(), Boolean(text));
     if (text) {
       await summary.tap();
-      for (const line of text.split('\n')) {
+      for (const line of text.split(/\n+/)) {
         assert(await directions.getByText(line, { exact: true }).isVisible());
       }
       await summary.tap();
@@ -181,33 +229,46 @@ async function location(page) {
   log('통과: 오시는 길 지도 프레임, 세 링크의 대상, 교통 안내, 주소 복사');
 }
 
-async function closing(page) {
-  const gifts = page.getByRole('region', { name: '마음 전하실 곳' });
+async function gifts(page) {
+  const section = page.getByRole('region', { name: '마음 전하실 곳' });
+  await section.waitFor();
+  const openers = section.getByRole('button', { name: /계좌번호 보기$/ });
+  const labels = await openers.evaluateAll((items) => items.map((item) => {
+    const { color, backgroundColor, borderWidth } = getComputedStyle(item);
+    return { color, backgroundColor, borderWidth };
+  }));
+  assert.equal(new Set(labels.map((label) => label.color)).size, 2);
+  assert(labels.every((label) => label.backgroundColor === 'rgba(0, 0, 0, 0)' && label.borderWidth === '0px'));
   for (const [side, label] of [['groom', '신랑 측'], ['bride', '신부 측']]) {
-    const detail = gifts.locator('details').filter({ hasText: label });
     const accounts = localAccounts[side];
-    const summary = detail.locator('summary');
-    await summary.tap();
-    assert(await detail.evaluate((entry) => entry.open));
-    assert.equal(await detail.getByRole('button').count(), accounts.length);
+    const opener = section.getByRole('button', { name: `${label} 계좌번호 보기`, exact: true });
+    const detail = page.getByRole('dialog', { name: `${label} 계좌번호`, exact: true });
+    await opener.tap();
+    await detail.waitFor();
+    assert(!(await page.locator('.share-invitation').isVisible()));
+    assert.equal(await page.getByRole('dialog').count(), 1);
+    assert.equal(await detail.getByRole('button', { name: /계좌번호 복사$/ }).count(), accounts.length);
     if (accounts.length === 0) assert.match(await detail.innerText(), /계좌 정보/);
     for (const { role, holder, bank, number } of accounts) {
       const copy = detail.getByRole('button', { name: `${holder} 계좌번호 복사`, exact: true });
       const accountText = await copy.locator('..').innerText();
       assert(accountText.includes(role ? `${role} ${holder}` : holder), '예금주 표시가 일치하지 않습니다.');
       assert(accountText.includes(`${bank} ${number}`), '은행과 계좌번호 표시가 일치하지 않습니다.');
-      await clipboard(page, copy, number, '계좌번호를 복사했습니다.');
+      await copy.tap();
+      await copy.getByText('복사 완료', { exact: true }).waitFor();
+      assert(await page.evaluate(() => navigator.clipboard.readText()) === number, '복사한 계좌번호가 일치하지 않습니다.');
     }
-    await summary.tap();
-    assert(!(await detail.evaluate((entry) => entry.open)));
+    await detail.getByRole('button', { name: '닫기', exact: true }).tap();
+    await detail.waitFor({ state: 'hidden' });
+    await opener.tap();
+    await detail.getByRole('button', { name: '팝업 닫기' }).tap();
+    await detail.waitFor({ state: 'hidden' });
+    await opener.tap();
+    await page.keyboard.press('Escape');
+    await detail.waitFor({ state: 'hidden' });
   }
-  const footer = page.getByRole('contentinfo');
-  assert.match(await footer.locator('[data-closing]').innerText(), /[가-힣]{2}/);
-  const shareURL = new URL(page.url());
-  shareURL.hash = '';
-  await clipboard(page, footer.getByRole('button', { name: '청첩장 공유하기' }), shareURL.href, '청첩장 링크를 복사했습니다.');
-  await snapshot(page, '청첩장-링크-복사', footer);
-  log('통과: 양가 계좌 안내와 복사, 마무리 글, 청첩장 링크 복사');
+  await snapshot(page, '양가-계좌-안내', section);
+  log('통과: 양가 계좌 글자 색상 구분, 팝업 열기와 닫기, 계좌 복사');
 }
 
 const output = mkdtempSync(join(tmpdir(), 'verify-invitation-build-'));
@@ -239,7 +300,8 @@ try {
     const require = createRequire(resolve(process.env.INVITATION_VERIFY_DEPS, 'package.json'));
     const { chromium } = require('playwright');
     browser = await chromium.launch();
-    const checks = { cover, gallery, location, closing };
+    if (mode === 'all' || mode === 'cover') await sharePreview(browser, origin);
+    const checks = { cover, gallery, location, gifts };
     const widths = mode === 'all' || mode === 'cover' ? [360, 390] : [390];
     for (const width of widths) {
       const context = await browser.newContext({
@@ -250,7 +312,6 @@ try {
         timezoneId: 'America/Los_Angeles',
         permissions: ['clipboard-read', 'clipboard-write'],
       });
-      await context.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
       const errors = [];
       const page = await context.newPage();
       page.on('pageerror', (error) => errors.push(error.message));
@@ -259,7 +320,7 @@ try {
       if (mode === 'all') {
         await cover(page, width);
         if (width === 390) {
-          for (const check of [gallery, location, closing]) await check(page);
+          for (const check of [location, gifts, gallery]) await check(page);
         }
       } else {
         await checks[mode](page, width);
