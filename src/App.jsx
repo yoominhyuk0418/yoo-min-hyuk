@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import useCopyText from './useCopyText.js';
 import Calendar, { formatSchedule } from './Calendar.jsx';
 import Gallery from './Gallery.jsx';
 import GiftAccounts from './GiftAccounts.jsx';
@@ -36,7 +36,7 @@ function InvitationLetter({ wedding }) {
 
   return (
     <section id="invitation" className="letter" aria-labelledby="invitation-title">
-      <img className="rings" width="1402" height="1122" alt="" src="/assets/rings.png" />
+      <span className="rings" aria-hidden="true" />
       <h2 id="invitation-title">초대합니다</h2>
       <div className="copy" data-message="">
         {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
@@ -54,47 +54,23 @@ function InvitationLetter({ wedding }) {
   );
 }
 
-function Closing({ wedding, copyText }) {
+export default function App({ wedding }) {
+  const schedule = formatSchedule(wedding.date);
+  const { copied, copyText } = useCopyText();
+  const notice = copied === wedding.address ? '주소를 복사했습니다.' : '청첩장 링크를 복사했습니다.';
+
   async function shareInvitation() {
-    const url = new URL(window.location.href);
-    url.hash = '';
+    const url = document.querySelector('meta[property="og:url"]').content;
     if (navigator.share) {
+      const text = document.querySelector('meta[property="og:description"]').content;
       try {
-        await navigator.share({ title: document.title, url: url.href });
+        await navigator.share({ title: document.title, text, url });
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
       }
     }
-    await copyText(url.href, '청첩장 링크를 복사했습니다.');
-  }
-
-  return (
-    <footer>
-      {wedding.preview && <div className="photo wide" role="img" aria-label="마무리 사진 자리" />}
-      <h2 lang="en">Thank you</h2>
-      <p className="copy" data-closing="">{wedding.closing}</p>
-      <p className="signature">{`${wedding.groom} · ${wedding.bride} 드림`}</p>
-      <button className="share" type="button" onClick={shareInvitation}>청첩장 공유하기</button>
-    </footer>
-  );
-}
-
-export default function App({ wedding }) {
-  const schedule = formatSchedule(wedding.date);
-  const [notice, setNotice] = useState('');
-  const noticeTimer = useRef(null);
-  useEffect(() => () => clearTimeout(noticeTimer.current), []);
-
-  async function copyText(value, confirmation) {
-    try {
-      await navigator.clipboard.writeText(value);
-      clearTimeout(noticeTimer.current);
-      setNotice(confirmation);
-      noticeTimer.current = setTimeout(() => setNotice(''), 2500);
-    } catch {
-      window.prompt('아래 내용을 복사해 주세요.', value);
-    }
+    await copyText(url);
   }
 
   return (
@@ -102,13 +78,31 @@ export default function App({ wedding }) {
       <main>
         <Cover wedding={wedding} schedule={schedule} />
         <InvitationLetter wedding={wedding} />
+        <Calendar
+          schedule={schedule}
+          groom={wedding.families.groom.givenName ?? wedding.groom}
+          bride={wedding.families.bride.givenName ?? wedding.bride}
+        />
         <Location wedding={wedding} copyText={copyText} />
-        <Calendar schedule={schedule} groom={wedding.groom} bride={wedding.bride} />
-        <GiftAccounts preview={wedding.preview} message={wedding.giftMessage} copyText={copyText} />
+        <GiftAccounts preview={wedding.preview} message={wedding.giftMessage} />
         <Gallery photos={wedding.photos} preview={wedding.preview} />
+        {wedding.end?.src && (
+          <img
+            className="end-photo"
+            src={wedding.end.src}
+            alt={wedding.end.alt ?? ''}
+            width="1200"
+            height="1800"
+            loading="lazy"
+          />
+        )}
       </main>
-      <Closing wedding={wedding} copyText={copyText} />
-      <div id="notice" role="status" aria-live="polite">{notice}</div>
+      <button type="button" className="share-invitation" aria-label="청첩장 공유하기" title="청첩장 공유하기" onClick={shareInvitation}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 15V2m-4 4 4-4 4 4M7 10H5a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a1 1 0 0 0-1-1h-2"/>
+        </svg>
+      </button>
+      <div id="notice" role="status" aria-live="polite">{copied && notice}</div>
     </>
   );
 }

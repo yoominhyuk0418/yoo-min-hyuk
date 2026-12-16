@@ -19,7 +19,7 @@
   --line: #dfdcd6;
   --ocean: #205877;
   --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  background: #dbe5ea;
+  background: #ebeff2;
   color: var(--ink);
   font-family: NanumMyeongjo, serif;
   text-align: center;
@@ -72,8 +72,7 @@ a:active {
   opacity: 0.65;
 }
 .cover,
-section,
-footer {
+section {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -159,6 +158,19 @@ h2 {
   inset: 6% 0 auto;
   color: #173e5c;
 }
+.cover-image + .title {
+  inset: auto 0 0;
+  padding: 24% 0 9%;
+  background: linear-gradient(transparent, rgb(26 33 39 / 46%) 62%, rgb(26 33 39 / 53%));
+  color: white;
+}
+.end-photo {
+  display: block;
+  width: min(92%, 395px);
+  height: auto;
+  margin: 0 auto;
+  padding-bottom: 4cqw;
+}
 .title span {
   display: block;
   font:
@@ -201,15 +213,22 @@ h1 i {
   color: #446179;
 }
 .letter {
-  padding-inline: 4cqw;
+  padding-inline: 3.5cqw;
 }
 .rings,
 .envelope {
   display: block;
   width: 24cqw;
-  height: auto;
+  aspect-ratio: 1402 / 1122;
   margin-bottom: 7cqw;
-  filter: brightness(0.8) saturate(2);
+  background-color: #63a8d5;
+  mask: var(--illustration) center / contain no-repeat;
+}
+.rings {
+  --illustration: url('/assets/rings.png');
+}
+.envelope {
+  --illustration: url('/assets/envelope.png');
 }
 .copy {
   white-space: pre-line;
@@ -363,7 +382,7 @@ h1 i {
   letter-spacing: -0.03em;
 }
 .days-left span {
-  color: #ac666c;
+  color: #287bb7;
 }
 .days-left strong {
   color: var(--ocean);
@@ -507,62 +526,156 @@ details p {
   color: #514e4a;
   padding: 0 0 18px;
 }
-.travel,
-.gift details:first-of-type {
+.location details p span {
+  display: block;
+  text-wrap: pretty;
+}
+.location details p span:first-child:not(:only-child) {
+  color: var(--ocean);
+  font-weight: 600;
+}
+.travel {
   border-top: 1px solid var(--line);
 }
 .gift .copy {
   margin: 8cqw auto 10cqw;
 }
-.gift summary {
+.account-picker {
+  width: 100%;
+}
+.account-picker[data-side="groom"] {
+  --tint: #e7f1f8;
+  --edge: #c4dbe9;
+  --accent: #446b88;
+  --label: #6285a1;
+}
+.account-picker[data-side="bride"] {
+  --tint: #faedf0;
+  --edge: #edd1d8;
+  --accent: #91586a;
+  --label: #b57586;
+}
+.show-accounts,
+.close-accounts {
+  width: 100%;
+  min-height: 54px;
   font-size: 16px;
-  padding: 0 1.6cqw;
-  min-height: 65px;
+  letter-spacing: 0.03em;
+}
+.show-accounts {
+  color: var(--label);
+}
+.close-accounts {
+  background: var(--tint);
+  color: var(--accent);
+}
+.account-dialog {
+  width: min(92vw, 410px);
+  max-height: 90dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 12px 48px #1b313d24;
+  text-align: center;
+  overscroll-behavior: contain;
+}
+.account-dialog::backdrop {
+  background: rgb(26 39 49 / 48%);
+}
+.account-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.account-dialog h3 {
+  font-size: 20px;
+  color: var(--accent);
+  padding: 28px 44px 22px;
+}
+.dismiss {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 44px;
+  height: 44px;
+  font: 26px/1 var(--sans);
+  color: #768087;
+}
+.account-list {
+  margin: 0 clamp(16px, 5vw, 24px);
+  border-top: 1px solid var(--edge);
+  overflow-y: auto;
+}
+.account-list p {
+  padding: 36px 0;
+  font: 14px/1.6 var(--sans);
 }
 .account {
-  gap: 8px;
-  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2cqw;
-  font: 14px/1.65 var(--sans);
-  margin-bottom: 2cqw;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 18px 0;
+  font-size: 16px;
+  line-height: 1.6;
 }
-.account span {
-  display: block;
-  color: #605c56;
+.account + .account {
+  border-top: 1px solid #e4e7e9;
+}
+.account-role {
+  color: var(--accent);
+  font-size: 14px;
+  margin-right: 4px;
+}
+.account-number {
+  margin-top: 4px;
+  font: 14px/1.5 var(--sans);
+  color: #4c555b;
+  font-variant-numeric: tabular-nums;
+}
+.account-number span {
+  display: inline-block;
+  max-width: 100%;
 }
 .account button {
   flex: none;
+  min-width: 72px;
   min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid #ccc7bd;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  color: var(--accent);
+  background: white;
+  font: 14px var(--sans);
 }
-.wide {
-  width: 100%;
-  aspect-ratio: 1.68;
+.share-invitation {
+  position: fixed;
+  z-index: 4;
+  right: max(12px, env(safe-area-inset-right), 50% - 213px);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #63849b;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 2px 12px rgb(32 76 107 / 12%);
 }
-footer h2 {
-  font:
-    normal 13.4cqw/1.1 PinyonScript,
-    cursive;
-  margin: 10cqw 0 5cqw;
-  letter-spacing: -0.02em;
-  color: var(--ocean);
+@media (min-width: 600px) {
+  .share-invitation {
+    right: calc(50% - 283px);
+  }
 }
-.signature {
-  margin: 6cqw 0 10cqw;
-  font-size: 4.25cqw;
-  letter-spacing: 0.12em;
+@media (hover: hover) {
+  .share-invitation:hover {
+    color: var(--ocean);
+    background: white;
+  }
 }
-.share {
-  font: 15px var(--sans);
-  letter-spacing: 0.05em;
-  width: 100%;
-  height: 54px;
-  border: 1px solid #afcadb;
-  color: var(--ocean);
+html:has(dialog[open]) .share-invitation {
+  visibility: hidden;
 }
 #notice {
   position: fixed;

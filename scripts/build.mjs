@@ -1,6 +1,7 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { build } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -25,4 +26,17 @@ if (rawAccounts) {
 }
 
 await build({ root, build: { outDir: output } });
+const photos = 'assets/photos';
+await Promise.all(['open.jpeg', 'end.jpeg', 'og.jpeg'].map((file) => {
+  const original = join(output, photos, file);
+  if (!existsSync(original)) return;
+  const photo = sharp(join(root, 'public', photos, file)).autoOrient();
+  if (file === 'og.jpeg') {
+    photo.resize(1200, 630, { position: 'attention' });
+  } else {
+    photo.resize({ width: 1200, withoutEnlargement: true });
+  }
+  return photo.jpeg({ quality: 88, mozjpeg: true }).toFile(original)
+    .then(() => renameSync(original, original.replace(/\.jpeg$/, '.jpg')));
+}));
 writeFileSync(join(output, 'gift-accounts.json'), JSON.stringify(accounts));
