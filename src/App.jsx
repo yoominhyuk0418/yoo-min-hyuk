@@ -62,9 +62,10 @@ export default function App({ wedding }) {
   async function shareInvitation() {
     const url = document.querySelector('meta[property="og:url"]').content;
     if (navigator.share) {
+      const title = document.querySelector('meta[property="og:title"]').content;
       const text = document.querySelector('meta[property="og:description"]').content;
       try {
-        await navigator.share({ title: document.title, text, url });
+        await navigator.share({ title, text, url });
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
