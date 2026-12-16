@@ -137,7 +137,11 @@ async function sharePreview(browser, origin) {
   await page.goto(origin);
   const meta = (key) => page.locator(`meta[property="og:${key}"]`).getAttribute('content');
   const title = `${wedding.groom} & ${wedding.bride} 결혼합니다.`;
-  assert.equal(await page.title(), title);
+  assert.equal(await page.title(), `${wedding.families.groom.givenName} & ${wedding.families.bride.givenName}`);
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+  assert.equal(icon, '/heart.svg');
+  const favicon = await page.request.get(new URL(icon, origin).href);
+  assert(favicon.ok() && favicon.headers()['content-type'].startsWith('image/svg+xml'));
   assert.equal(await meta('title'), title);
   assert.equal(await meta('description'), '2027년 4월 18일 12:30\n메종드아나하 그랜드볼룸홀');
   const url = new URL(await meta('image'));
