@@ -190,32 +190,29 @@ async function clipboard(page, button, expected, confirmation) {
 
 async function location(page) {
   const directions = page.getByRole('region', { name: '오시는 길' });
-  const map = directions.locator('#venue-map');
-  const mapURL = new URL(await map.getAttribute('src'));
-  assert.equal(mapURL.origin, 'https://www.openstreetmap.org');
-  const coordinates = mapURL.searchParams.get('marker');
-  assert.match(coordinates, /^-?\d+\.\d+,-?\d+\.\d+$/);
-  const [latitude, longitude] = coordinates.split(',');
+  const preview = directions.getByRole('link', { name: wedding.venue });
+  const map = preview.getByRole('img');
   await map.scrollIntoViewIfNeeded();
-  const mapFrame = await (await map.elementHandle()).contentFrame();
-  assert(mapFrame);
-  await mapFrame.waitForURL((url) => url.origin === mapURL.origin, { timeout: 12000 });
+  await map.evaluate((image) => image.decode());
+  assert(await map.isVisible());
+  assert.equal(await map.getAttribute('src'), wedding.mapImage);
 
+  const { latitude, longitude } = wedding.coordinates;
   const address = await directions.locator('[data-address]').innerText();
   assert.equal(address, wedding.address);
-  assert.equal(coordinates, `${wedding.coordinates.latitude},${wedding.coordinates.longitude}`);
   const tmap = new URL(await directions.getByRole('link', { name: /티맵/ }).getAttribute('href'));
   const kakao = new URL(await directions.getByRole('link', { name: /카카오(맵|내비)/ }).getAttribute('href'));
-  const naver = new URL(await directions.getByRole('link', { name: /네이버지도/ }).getAttribute('href'));
+  const naver = new URL(await directions.getByRole('link', { name: '네이버지도', exact: true }).getAttribute('href'));
   assert.equal(tmap.protocol, 'tmap:');
   assert.equal(tmap.host, 'route');
-  assert.equal(tmap.searchParams.get('goalx'), longitude);
-  assert.equal(tmap.searchParams.get('goaly'), latitude);
+  assert.equal(tmap.searchParams.get('goalx'), String(longitude));
+  assert.equal(tmap.searchParams.get('goaly'), String(latitude));
   assert.equal(tmap.searchParams.get('goalname'), address);
   assert.equal(kakao.origin, 'https://map.kakao.com');
-  assert.equal(decodeURIComponent(kakao.pathname), `/link/to/${address},${coordinates}`);
+  assert.equal(decodeURIComponent(kakao.pathname), `/link/to/${address},${latitude},${longitude}`);
   assert.equal(naver.origin, 'https://map.naver.com');
   assert.equal(decodeURIComponent(naver.pathname), `/p/search/${wedding.venue}`);
+  assert.equal(await preview.getAttribute('href'), naver.href);
   for (const [name, text] of [['대중교통', wedding.transit], ['주차 안내', wedding.parking], ['예식 당일 안내', wedding.dayNote]]) {
     const summary = directions.getByText(name, { exact: true });
     assert.equal(await summary.isVisible(), Boolean(text));
@@ -230,7 +227,7 @@ async function location(page) {
   await clipboard(page, directions.getByRole('button', { name: '주소 복사' }), address, '주소를 복사했습니다.');
   await directions.evaluate((section) => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await snapshot(page, '오시는-길-주소-복사', directions);
-  log('통과: 오시는 길 지도 프레임, 세 링크의 대상, 교통 안내, 주소 복사');
+  log('통과: 네이버 지도 미리보기와 길찾기 링크 세 개, 교통 안내, 주소 복사');
 }
 
 async function gifts(page) {
