@@ -3,7 +3,7 @@ export const wedding = {
   groom: '김민혁',
   bride: '이유민',
   date: '2027-04-18T12:30:00+09:00',
-  venue: '메종 드 아나하',
+  venue: '메종드아나하',
   hall: '그랜드볼룸홀',
   address: '서울 강남구 언주로 517 지하 1층',
   mapImage: '/assets/naver-map.webp',
@@ -27,6 +27,10 @@ export const wedding = {
   dayNote: '',
   giftMessage: '멀리서도 축하의 마음을 전하고 싶으신\n분들을 위해 안내드립니다.\n따뜻한 마음을 보내 주셔서 감사합니다.',
   cover: { src: '/assets/photos/open.jpg', alt: '흰 꽃 사이에 나란히 앉아 웃는 민혁과 유민' },
-  end: { src: '/assets/photos/end.jpg', alt: '밤하늘 아래 손을 잡고 서로를 바라보는 민혁과 유민' },
+  end: {
+    src: '/assets/photos/end.jpg',
+    alt: '밤하늘 아래 손을 잡고 서로를 바라보는 민혁과 유민',
+    caption: 'Where Forever Begins',
+  },
   photos: [],
 };

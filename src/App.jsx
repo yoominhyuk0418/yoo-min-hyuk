@@ -88,14 +88,16 @@ export default function App({ wedding }) {
         <GiftAccounts preview={wedding.preview} message={wedding.giftMessage} />
         <Gallery photos={wedding.photos} preview={wedding.preview} />
         {wedding.end?.src && (
-          <img
-            className="end-photo"
-            src={wedding.end.src}
-            alt={wedding.end.alt ?? ''}
-            width="1200"
-            height="1800"
-            loading="lazy"
-          />
+          <figure className="end-photo">
+            <img
+              src={wedding.end.src}
+              alt={wedding.end.alt ?? ''}
+              width="1200"
+              height="1800"
+              loading="lazy"
+            />
+            {wedding.end.caption && <figcaption lang="en">{wedding.end.caption}</figcaption>}
+          </figure>
         )}
       </main>
       <button type="button" className="share-invitation" aria-label="청첩장 공유하기" title="청첩장 공유하기" onClick={shareInvitation}>
