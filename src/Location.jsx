@@ -6,13 +6,7 @@ function mapLinks(venue, address, coordinates) {
   if (!coordinates) return { naver, kakao: `https://map.kakao.com/link/search/${addressQuery}` };
 
   const { latitude, longitude } = coordinates;
-  const map = new URL('https://www.openstreetmap.org/export/embed.html');
-  const bounds = [longitude - 0.0024, latitude - 0.0016, longitude + 0.0024, latitude + 0.0016];
-  map.searchParams.set('bbox', bounds.map((coordinate) => coordinate.toFixed(6)).join(','));
-  map.searchParams.set('layer', 'mapnik');
-  map.searchParams.set('marker', `${latitude},${longitude}`);
   return {
-    map: map.href,
     naver,
     tmap: `tmap://route?goalname=${addressQuery}&goalx=${longitude}&goaly=${latitude}`,
     kakao: `https://map.kakao.com/link/to/${addressQuery},${latitude},${longitude}`,
@@ -20,7 +14,7 @@ function mapLinks(venue, address, coordinates) {
 }
 
 export default function Location({ wedding, copyText }) {
-  const { venue, hall, address, coordinates, kakaoJavaScriptKey, transit, parking, dayNote } = wedding;
+  const { venue, hall, address, mapImage, coordinates, kakaoJavaScriptKey, transit, parking, dayNote } = wedding;
   const links = mapLinks(venue, address, coordinates);
   const [kakaoNavi, setKakaoNavi] = useState(false);
   const naviKey = coordinates ? kakaoJavaScriptKey : null;
@@ -75,10 +69,11 @@ export default function Location({ wedding, copyText }) {
           주소 복사
         </button>
       </div>
-      {links.map ? (
-        <div className="map">
-          <iframe id="venue-map" title="예식장 위치 지도" loading="lazy" src={links.map} />
-        </div>
+      {mapImage ? (
+        <a className="map" href={links.naver} target="_blank" rel="noopener noreferrer">
+          <img loading="lazy" src={mapImage} alt={`네이버 지도에서 ${venue} 위치 보기`} />
+          <span aria-hidden="true">© NAVER</span>
+        </a>
       ) : null}
       <div className="links" role="group" aria-label="지도 앱으로 길 찾기">
         <a href={links.naver} target="_blank" rel="noopener noreferrer">네이버지도</a>

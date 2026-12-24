@@ -190,32 +190,29 @@ async function clipboard(page, button, expected, confirmation) {
 
 async function location(page) {
   const directions = page.getByRole('region', { name: '오시는 길' });
-  const map = directions.locator('#venue-map');
-  const mapURL = new URL(await map.getAttribute('src'));
-  assert.equal(mapURL.origin, 'https://www.openstreetmap.org');
-  const coordinates = mapURL.searchParams.get('marker');
-  assert.match(coordinates, /^-?\d+\.\d+,-?\d+\.\d+$/);
-  const [latitude, longitude] = coordinates.split(',');
+  const preview = directions.getByRole('link', { name: wedding.venue });
+  const map = preview.getByRole('img');
   await map.scrollIntoViewIfNeeded();
-  const mapFrame = await (await map.elementHandle()).contentFrame();
-  assert(mapFrame);
-  await mapFrame.waitForURL((url) => url.origin === mapURL.origin, { timeout: 12000 });
+  await map.evaluate((image) => image.decode());
+  assert(await map.isVisible());
+  assert.equal(await map.getAttribute('src'), wedding.mapImage);
 
+  const { latitude, longitude } = wedding.coordinates;
   const address = await directions.locator('[data-address]').innerText();
   assert.equal(address, wedding.address);
-  assert.equal(coordinates, `${wedding.coordinates.latitude},${wedding.coordinates.longitude}`);
   const tmap = new URL(await directions.getByRole('link', { name: /티맵/ }).getAttribute('href'));
   const kakao = new URL(await directions.getByRole('link', { name: /카카오(맵|내비)/ }).getAttribute('href'));
-  const naver = new URL(await directions.getByRole('link', { name: /네이버지도/ }).getAttribute('href'));
+  const naver = new URL(await directions.getByRole('link', { name: '네이버지도', exact: true }).getAttribute('href'));
   assert.equal(tmap.protocol, 'tmap:');
   assert.equal(tmap.host, 'route');
-  assert.equal(tmap.searchParams.get('goalx'), longitude);
-  assert.equal(tmap.searchParams.get('goaly'), latitude);
+  assert.equal(tmap.searchParams.get('goalx'), String(longitude));
+  assert.equal(tmap.searchParams.get('goaly'), String(latitude));
   assert.equal(tmap.searchParams.get('goalname'), address);
   assert.equal(kakao.origin, 'https://map.kakao.com');
-  assert.equal(decodeURIComponent(kakao.pathname), `/link/to/${address},${coordinates}`);
+  assert.equal(decodeURIComponent(kakao.pathname), `/link/to/${address},${latitude},${longitude}`);
   assert.equal(naver.origin, 'https://map.naver.com');
   assert.equal(decodeURIComponent(naver.pathname), `/p/search/${wedding.venue}`);
+  assert.equal(await preview.getAttribute('href'), naver.href);
   for (const [name, text] of [['대중교통', wedding.transit], ['주차 안내', wedding.parking], ['예식 당일 안내', wedding.dayNote]]) {
     const summary = directions.getByText(name, { exact: true });
     assert.equal(await summary.isVisible(), Boolean(text));
@@ -230,7 +227,7 @@ async function location(page) {
   await clipboard(page, directions.getByRole('button', { name: '주소 복사' }), address, '주소를 복사했습니다.');
   await directions.evaluate((section) => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await snapshot(page, '오시는-길-주소-복사', directions);
-  log('통과: 오시는 길 지도 프레임, 세 링크의 대상, 교통 안내, 주소 복사');
+  log('통과: 네이버 지도 미리보기와 길찾기 링크 세 개, 교통 안내, 주소 복사');
 }
 
 async function gifts(page) {
@@ -238,11 +235,12 @@ async function gifts(page) {
   await section.waitFor();
   const openers = section.getByRole('button', { name: /계좌번호 보기$/ });
   const labels = await openers.evaluateAll((items) => items.map((item) => {
-    const { color, backgroundColor, borderWidth } = getComputedStyle(item);
-    return { color, backgroundColor, borderWidth };
+    const { color, backgroundColor, borderColor, borderWidth } = getComputedStyle(item);
+    return { color, backgroundColor, borderColor, borderWidth };
   }));
   assert.equal(new Set(labels.map((label) => label.color)).size, 2);
-  assert(labels.every((label) => label.backgroundColor === 'rgba(0, 0, 0, 0)' && label.borderWidth === '0px'));
+  assert.deepEqual(labels.map((label) => label.borderColor), ['rgb(196, 219, 233)', 'rgb(237, 209, 216)']);
+  assert(labels.every((label) => label.backgroundColor === 'rgb(255, 255, 255)' && label.borderWidth === '1px'));
   for (const [side, label] of [['groom', '신랑 측'], ['bride', '신부 측']]) {
     const accounts = localAccounts[side];
     const opener = section.getByRole('button', { name: `${label} 계좌번호 보기`, exact: true });
@@ -272,7 +270,7 @@ async function gifts(page) {
     await detail.waitFor({ state: 'hidden' });
   }
   await snapshot(page, '양가-계좌-안내', section);
-  log('통과: 양가 계좌 글자 색상 구분, 팝업 열기와 닫기, 계좌 복사');
+  log('통과: 양가 계좌 버튼의 글자색과 테두리, 팝업 열기와 닫기, 계좌 복사');
 }
 
 const output = mkdtempSync(join(tmpdir(), 'verify-invitation-build-'));

@@ -9,7 +9,8 @@ React와 Vite로 만든 오션 블루 색상의 모바일 청첩장입니다. �
 - `public/assets/photos/`의 `open.jpeg`는 표지, `end.jpeg`는 마지막 사진, `og.jpeg`는 링크 공유용입니다. `npm run build`는 원본을 보존하고 배포용 사진만 압축합니다. 공유 이미지는 1200×630으로 잘리므로 사진을 바꾸면 `dist/assets/photos/og.jpg`에서 구도를 확인하세요. 원본 세 장은 Git에서 제외합니다. 사진을 교체할 때는 빌드한 `dist/assets/photos/`의 해당 `.jpg` 파일을 `public/assets/photos/`로 복사해 커밋하세요. 원본이 없는 배포 환경에서는 이 사본을 사용합니다.
 - 링크 공유 제목, 문구, 도메인과 사진 주소는 `index.html`에 있습니다. 예식 정보가 바뀌면 함께 수정하세요.
 - 표지와 마지막 사진의 설명은 `wedding.js`의 `cover`와 `end`에서 수정합니다. 갤러리의 `photos`에는 같은 형식으로 순서대로 넣습니다. 처음 세 장은 한 장을 크게, 두 장을 나란히 배치합니다. 네 장부터는 모아보기 버튼이 표시됩니다. 사진을 넣기 전까지 시안에는 사진 자리가 표시됩니다.
-- `address`는 주소 복사에, `venue`는 네이버지도 검색에, `coordinates`의 위도·경도는 내장 지도와 티맵, 카카오 길찾기에 사용합니다. 예식장 주소와 좌표를 함께 바꾸세요. `transit`, `parking`, `dayNote`에는 각각 대중교통, 주차, 당일 안내를 적습니다. 빈 항목은 숨겨집니다.
+- `address`는 주소 복사에, `venue`는 네이버지도 검색에, `coordinates`의 위도·경도는 티맵과 카카오 길찾기에 사용합니다. 예식장을 바꾸면 주소와 좌표를 수정하고 네이버지도에서 새 위치의 이미지를 내려받으세요. 이미지를 `public/assets/`에 넣고 `mapImage`에 `/assets/`로 시작하는 경로를 적으세요. `mapImage`를 비우면 지도 미리보기가 숨겨집니다.
+- `transit`, `parking`, `dayNote`에는 각각 대중교통, 주차, 당일 안내를 적습니다. 빈 항목은 숨겨집니다.
 - 카카오내비 앱으로 바로 안내하려면 [카카오디벨로퍼스](https://developers.kakao.com/docs/ko/kakaonavi/js)에 청첩장 도메인을 등록하고 `kakaoJavaScriptKey`에 해당 앱의 JavaScript 키를 입력하세요. 키가 비어 있으면 버튼은 카카오맵 길찾기를 엽니다. 티맵 길 안내는 설치된 티맵 앱에서 열립니다.
 - 축의금 안내는 로컬에서 `gift-accounts.json`에 저장합니다. 최상위 키는 `groom`과 `bride`이고 각 항목은 `{ role, holder, bank, number }` 형식입니다. `role`은 생략할 수 있습니다. 두 목록이 비어 있으면 최종 청첩장에서 해당 섹션이 숨겨집니다.
 - 내용을 모두 확인하고 `preview`를 `false`로 바꾸면 빈 갤러리와 시안용 문구가 숨겨집니다. 저장소가 공개 상태라면 올린 사진과 입력한 정보도 공개됩니다.

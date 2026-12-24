@@ -6,6 +6,7 @@ export const wedding = {
   venue: '메종 드 아나하',
   hall: '그랜드볼룸홀',
   address: '서울 강남구 언주로 517 지하 1층',
+  mapImage: '/assets/naver-map.webp',
   coordinates: { latitude: 37.5050423, longitude: 127.0412899 },
   kakaoJavaScriptKey: '',
   message: [
