@@ -62,7 +62,6 @@ export default function GiftAccounts({ preview, message }) {
 
   return (
     <section id="gifts" className="gift" aria-labelledby="gift-title">
-      <span className="envelope" aria-hidden="true" />
       <div className="kicker" aria-hidden="true">With love</div>
       <h2 id="gift-title">마음 전하실 곳</h2>
       <p className="copy">{message}</p>

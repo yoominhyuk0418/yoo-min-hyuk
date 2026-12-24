@@ -15,7 +15,7 @@
 
 Preconditions: 미리보기가 켜져 있습니다.
 
-- `.agents/skills/verify-invitation/verify.mjs gifts`를 실행합니다. 양가의 팝업에서 각각 계좌 표시, 복사 완료 문구와 클립보드를 확인합니다. 계좌가 비어 있는 쪽은 안내 문구를 확인합니다.
+- `.agents/skills/verify-invitation/verify.mjs gifts`를 실행합니다. 제목 위에 봉투 그림이 없는지 확인합니다. 양가의 팝업에서 각각 계좌 표시, 복사 완료 문구와 클립보드를 확인합니다. 계좌가 비어 있는 쪽은 안내 문구를 확인합니다.
 - 하단 닫기 버튼, 우측 상단 닫기 버튼과 Escape 키로 팝업을 닫습니다.
 
 ## Gotchas

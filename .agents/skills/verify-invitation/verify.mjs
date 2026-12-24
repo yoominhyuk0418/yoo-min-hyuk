@@ -54,6 +54,7 @@ async function snapshot(page, name, locator = page.locator('body')) {
 async function cover(page, width) {
   const hero = page.getByRole('heading', { level: 1 });
   assert.equal((await hero.innerText()).replace(/\s+/g, ' '), `${wedding.groom} & ${wedding.bride}`);
+  assert.equal(await page.locator('.where').innerText(), `${wedding.venue} ${wedding.hall}`);
   const coverDate = page.locator('.cover time');
   const calendarDate = page.locator('#schedule time');
   const isoDate = wedding.date.slice(0, 10);
@@ -76,7 +77,7 @@ async function cover(page, width) {
   const share = page.getByRole('button', { name: '청첩장 공유하기' });
   const position = await share.boundingBox();
   assert(position && position.x > width / 2 && position.y > page.viewportSize().height / 2);
-  for (const [selector, photo] of [['header img', wedding.cover], ['main > img:last-child', wedding.end]]) {
+  for (const [selector, photo] of [['header img', wedding.cover], ['.end-photo img', wedding.end]]) {
     const image = page.locator(selector);
     assert.equal(await image.getAttribute('src'), photo.src);
     assert.equal(await image.getAttribute('alt'), photo.alt);
@@ -85,6 +86,11 @@ async function cover(page, width) {
     assert(await image.isVisible());
     assert.deepEqual(await share.boundingBox(), position);
   }
+  const caption = page.locator('.end-photo figcaption');
+  assert.equal(await caption.innerText(), 'Where Forever Begins');
+  const photoBox = await page.locator('.end-photo img').boundingBox();
+  const captionBox = await caption.boundingBox();
+  assert(captionBox && captionBox.y >= photoBox.y && captionBox.y + captionBox.height <= photoBox.y + photoBox.height);
   await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
   const shareURL = await page.locator('meta[property="og:url"]').getAttribute('content');
   await clipboard(page, share, shareURL, '청첩장 링크를 복사했습니다.');
@@ -103,16 +109,14 @@ async function cover(page, width) {
   assert.deepEqual(await sections.evaluateAll((items) => items.map((item) => item.id)), [
     'invitation', 'schedule', 'location', 'gifts', 'gallery',
   ]);
-  const illustrations = page.locator('.rings, .envelope');
-  assert.equal(await illustrations.count(), 2);
-  const colors = await illustrations.evaluateAll((items) => Promise.all(items.map(async (item) => {
+  const ringColor = await invitation.locator('.rings').evaluate(async (item) => {
     const style = getComputedStyle(item);
     const image = new Image();
     image.src = style.maskImage.match(/url\("(.+)"\)/)[1];
     await image.decode();
     return style.backgroundColor;
-  })));
-  assert.deepEqual(colors, ['rgb(99, 168, 213)', 'rgb(99, 168, 213)']);
+  });
+  assert.equal(ringColor, 'rgb(99, 168, 213)');
   const heights = await page.locator('header, main > section').evaluateAll((items) =>
     items.map((item) => item.offsetHeight)
   );
@@ -136,14 +140,15 @@ async function sharePreview(browser, origin) {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto(origin);
   const meta = (key) => page.locator(`meta[property="og:${key}"]`).getAttribute('content');
-  const title = `${wedding.groom} & ${wedding.bride} 결혼합니다.`;
+  const title = `${wedding.groom} 🖤  ${wedding.bride} 결혼합니다`;
   assert.equal(await page.title(), `${wedding.families.groom.givenName} & ${wedding.families.bride.givenName}`);
   const icon = await page.locator('link[rel="icon"]').getAttribute('href');
   assert.equal(icon, '/heart.svg');
   const favicon = await page.request.get(new URL(icon, origin).href);
   assert(favicon.ok() && favicon.headers()['content-type'].startsWith('image/svg+xml'));
   assert.equal(await meta('title'), title);
-  assert.equal(await meta('description'), '2027년 4월 18일 12:30\n메종드아나하 그랜드볼룸홀');
+  assert.equal(wedding.venue, '메종드아나하');
+  assert.equal(await meta('description'), `2027년 4월 18일 12:30\n${wedding.venue} ${wedding.hall}`);
   const url = new URL(await meta('image'));
   assert.equal(url.href, 'https://yoo-min-hyuk.vercel.app/assets/photos/og.jpg');
   const response = await page.request.get(new URL(url.pathname, origin).href);
@@ -190,6 +195,7 @@ async function clipboard(page, button, expected, confirmation) {
 
 async function location(page) {
   const directions = page.getByRole('region', { name: '오시는 길' });
+  assert(await directions.getByRole('heading', { name: `${wedding.venue} ${wedding.hall}`, exact: true }).isVisible());
   const preview = directions.getByRole('link', { name: wedding.venue });
   const map = preview.getByRole('img');
   await map.scrollIntoViewIfNeeded();
@@ -233,6 +239,7 @@ async function location(page) {
 async function gifts(page) {
   const section = page.getByRole('region', { name: '마음 전하실 곳' });
   await section.waitFor();
+  assert.equal(await section.locator('.envelope, img').count(), 0);
   const openers = section.getByRole('button', { name: /계좌번호 보기$/ });
   const labels = await openers.evaluateAll((items) => items.map((item) => {
     const { color, backgroundColor, borderColor, borderWidth } = getComputedStyle(item);

@@ -165,11 +165,21 @@ h2 {
   color: white;
 }
 .end-photo {
-  display: block;
+  position: relative;
   width: min(92%, 395px);
+  margin: 0 auto 4cqw;
+}
+.end-photo img {
+  display: block;
+  width: 100%;
   height: auto;
-  margin: 0 auto;
-  padding-bottom: 4cqw;
+}
+.end-photo figcaption {
+  position: absolute;
+  inset: 38% 0 auto;
+  transform: translateY(-50%);
+  color: white;
+  font: normal min(8.1cqw, 35px)/1.2 PinyonScript, cursive;
 }
 .title span {
   display: block;
@@ -215,20 +225,13 @@ h1 i {
 .letter {
   padding-inline: 3.5cqw;
 }
-.rings,
-.envelope {
+.rings {
   display: block;
   width: 24cqw;
   aspect-ratio: 1402 / 1122;
   margin-bottom: 7cqw;
   background-color: #63a8d5;
-  mask: var(--illustration) center / contain no-repeat;
-}
-.rings {
-  --illustration: url('/assets/rings.png');
-}
-.envelope {
-  --illustration: url('/assets/envelope.png');
+  mask: url('/assets/rings.png') center / contain no-repeat;
 }
 .copy {
   white-space: pre-line;
