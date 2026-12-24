@@ -553,29 +553,57 @@ details p {
 .account-picker {
   width: 100%;
 }
+.account-picker + .account-picker {
+  margin-top: 12px;
+}
 .account-picker[data-side="groom"] {
   --tint: #e7f1f8;
   --edge: #c4dbe9;
   --accent: #446b88;
-  --label: #6285a1;
 }
 .account-picker[data-side="bride"] {
   --tint: #faedf0;
   --edge: #edd1d8;
   --accent: #91586a;
-  --label: #b57586;
 }
 .show-accounts,
 .close-accounts {
   width: 100%;
-  min-height: 54px;
   font-size: 16px;
   letter-spacing: 0.03em;
 }
 .show-accounts {
-  color: var(--label);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  color: var(--accent);
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  transition: filter 0.15s;
+}
+.show-accounts::after {
+  content: '';
+  position: absolute;
+  right: 20px;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-top: 1.2px solid;
+  border-right: 1.2px solid;
+  transform: rotate(45deg);
+  opacity: 0.8;
+}
+.show-accounts:hover {
+  filter: brightness(0.975);
+}
+.show-accounts:active {
+  transform: translateY(1px);
 }
 .close-accounts {
+  min-height: 54px;
   background: var(--tint);
   color: var(--accent);
 }

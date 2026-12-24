@@ -235,11 +235,12 @@ async function gifts(page) {
   await section.waitFor();
   const openers = section.getByRole('button', { name: /계좌번호 보기$/ });
   const labels = await openers.evaluateAll((items) => items.map((item) => {
-    const { color, backgroundColor, borderWidth } = getComputedStyle(item);
-    return { color, backgroundColor, borderWidth };
+    const { color, backgroundColor, borderColor, borderWidth } = getComputedStyle(item);
+    return { color, backgroundColor, borderColor, borderWidth };
   }));
   assert.equal(new Set(labels.map((label) => label.color)).size, 2);
-  assert(labels.every((label) => label.backgroundColor === 'rgba(0, 0, 0, 0)' && label.borderWidth === '0px'));
+  assert.deepEqual(labels.map((label) => label.borderColor), ['rgb(196, 219, 233)', 'rgb(237, 209, 216)']);
+  assert(labels.every((label) => label.backgroundColor === 'rgb(255, 255, 255)' && label.borderWidth === '1px'));
   for (const [side, label] of [['groom', '신랑 측'], ['bride', '신부 측']]) {
     const accounts = localAccounts[side];
     const opener = section.getByRole('button', { name: `${label} 계좌번호 보기`, exact: true });
@@ -269,7 +270,7 @@ async function gifts(page) {
     await detail.waitFor({ state: 'hidden' });
   }
   await snapshot(page, '양가-계좌-안내', section);
-  log('통과: 양가 계좌 글자 색상 구분, 팝업 열기와 닫기, 계좌 복사');
+  log('통과: 양가 계좌 버튼의 글자색과 테두리, 팝업 열기와 닫기, 계좌 복사');
 }
 
 const output = mkdtempSync(join(tmpdir(), 'verify-invitation-build-'));
