@@ -117,11 +117,12 @@ async function cover(page, width) {
     return style.backgroundColor;
   });
   assert.equal(ringColor, 'rgb(99, 168, 213)');
-  const heights = await page.locator('header, main > section').evaluateAll((items) =>
+  const heights = await page.locator('header, main > section:not(#location)').evaluateAll((items) =>
     items.map((item) => item.offsetHeight)
   );
-  assert.equal(heights.length, 6);
+  assert.equal(heights.length, 5);
   assert.equal(new Set(heights).size, 1, `섹션 높이: ${heights}`);
+  assert(await page.locator('#location').evaluate((item) => item.offsetHeight) >= heights[0]);
 
   for (const query of ['', '?palette=eucalyptus']) {
     if (query) await page.goto(new URL(query, page.url()).href, { waitUntil: 'domcontentloaded' });
@@ -220,14 +221,11 @@ async function location(page) {
   assert.equal(decodeURIComponent(naver.pathname), `/p/search/${wedding.venue}`);
   assert.equal(await preview.getAttribute('href'), naver.href);
   for (const [name, text] of [['대중교통', wedding.transit], ['주차 안내', wedding.parking], ['예식 당일 안내', wedding.dayNote]]) {
-    const summary = directions.getByText(name, { exact: true });
-    assert.equal(await summary.isVisible(), Boolean(text));
-    if (text) {
-      await summary.tap();
-      for (const line of text.split(/\n+/)) {
-        assert(await directions.getByText(line, { exact: true }).isVisible());
-      }
-      await summary.tap();
+    const heading = directions.getByRole('heading', { name, exact: true });
+    assert.equal(await heading.isVisible(), Boolean(text));
+    if (!text) continue;
+    for (const line of text.split(/\n+/)) {
+      assert(await directions.getByText(line, { exact: true }).isVisible());
     }
   }
   await clipboard(page, directions.getByRole('button', { name: '주소 복사' }), address, '주소를 복사했습니다.');

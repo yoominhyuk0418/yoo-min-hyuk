@@ -82,15 +82,15 @@ export default function Location({ wedding, copyText }) {
         </a>
         {links.tmap ? <a href={links.tmap}>티맵</a> : null}
       </div>
-      {details.map(([label, text], index) => (
-        <details className={index === 0 ? 'travel' : undefined} key={label}>
-          <summary>{label}</summary>
+      {details.map(([label, text]) => (
+        <div className="travel" key={label}>
+          <h3>{label}</h3>
           {text.split('\n\n').map((paragraph) => (
             <p key={paragraph}>
               {paragraph.split('\n').map((line) => <span key={line}>{line}</span>)}
             </p>
           ))}
-        </details>
+        </div>
       ))}
     </section>
   );

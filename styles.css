@@ -45,8 +45,7 @@ body {
   container-type: inline-size;
 }
 button,
-a,
-summary {
+a {
   color: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -61,13 +60,11 @@ a {
   text-decoration: none;
 }
 button:focus-visible,
-a:focus-visible,
-summary:focus-visible {
+a:focus-visible {
   outline: 2px solid var(--ocean);
   outline-offset: 3px;
 }
 button:active,
-summary:active,
 a:active {
   opacity: 0.65;
 }
@@ -457,7 +454,7 @@ dialog .photo {
   height: 48px;
   font: 30px var(--sans);
 }
-.location h3 {
+.location > h3 {
   font-size: clamp(16px, 4.6cqw, 20px);
   margin: 8cqw 0 1.2cqw;
 }
@@ -510,45 +507,27 @@ dialog .photo {
   border: 1px solid #d1cec7;
   flex: 1;
 }
-details {
-  border-bottom: 1px solid var(--line);
+.travel {
+  border-top: 1px solid var(--line);
   text-align: left;
   width: 100%;
 }
-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 58px;
-  list-style: none;
+.travel h3 {
+  padding: 19px 0;
   font-size: 16px;
 }
-summary::-webkit-details-marker {
-  display: none;
-}
-summary:after {
-  content: '+';
-  font: 300 21px var(--sans);
-  color: #605b53;
-}
-details[open] summary:after {
-  content: '−';
-}
-details p {
+.travel p {
   font: 15px/1.85 var(--sans);
   color: #514e4a;
   padding: 0 0 18px;
 }
-.location details p span {
+.travel p span {
   display: block;
   text-wrap: pretty;
 }
-.location details p span:first-child:not(:only-child) {
+.travel p span:first-child:not(:only-child) {
   color: var(--ocean);
   font-weight: 600;
-}
-.travel {
-  border-top: 1px solid var(--line);
 }
 .gift .copy {
   margin: 8cqw auto 10cqw;
